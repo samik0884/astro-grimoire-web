@@ -245,75 +245,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
 
-    setInterval(() => {
-        const core = document.getElementById('my-day-core');
-        const adSlot = document.getElementById('myday-bottom-ad-slot');
-        if (!core || core.children.length === 0 || document.getElementById('share-myday-btn')) return;
-
-        const btn = makeShareBtn('share-myday-btn', '📸 Поделиться прогнозом дня', () => {
-            const cleanShareLink = BOT_LINK + '?start=share_myday';
-            const shareTxt = '✨ Мой космический прогноз на сегодня! Проверь свой в Книге Теней и Звёзд:';
-            const tgShareUrl = ['https:/', 't.me', 'share', 'url?url='].join('/') + encodeURIComponent(cleanShareLink) + '&text=' + encodeURIComponent(shareTxt);
-
-
-            if (window.Telegram?.WebApp?.openTelegramLink) {
-                window.Telegram.WebApp.openTelegramLink(tgShareUrl);
-                return;
-            }
-
-            const canvas = document.createElement('canvas');
-            canvas.width = 720; canvas.height = 860;
-            const ctx = canvas.getContext('2d');
-            const grad = ctx.createLinearGradient(0, 0, 720, 860);
-            grad.addColorStop(0, '#161224'); grad.addColorStop(1, '#090710');
-            ctx.fillStyle = grad; ctx.fillRect(0, 0, 720, 860);
-            ctx.strokeStyle = '#e2c275'; ctx.lineWidth = 4; ctx.strokeRect(26, 26, 668, 808);
-
-            ctx.fillStyle = '#ffe066'; ctx.font = 'bold 34px Georgia, serif'; ctx.textAlign = 'center';
-            ctx.fillText('✨ МОЙ КОСМИЧЕСКИЙ ДЕНЬ ✨', 360, 105);
-            ctx.fillStyle = '#a78bfa'; ctx.font = '23px sans-serif';
-            ctx.fillText(new Date().toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', year: 'numeric' }), 360, 150);
-
-            const duo = document.getElementById('myday-totem-duo');
-            ctx.fillStyle = '#f3e8ff'; ctx.font = 'bold 22px sans-serif';
-            const duoTxt = duo ? duo.innerText.split('\n').filter(Boolean).join('  •  ') : 'Личный гороскоп и биоритмы';
-            ctx.fillText(duoTxt.slice(0, 48), 360, 240);
-
-            const ind = document.getElementById('myday-mini-indicators');
-            ctx.fillStyle = '#10b981'; ctx.font = '21px sans-serif';
-            const indTxt = ind ? ind.innerText.split('\n').filter(Boolean).join('  |  ') : '';
-            ctx.fillText(indTxt.slice(0, 52), 360, 310);
-
-            ctx.fillStyle = '#cbd5e1'; ctx.font = '22px sans-serif';
-            ctx.fillText('Узнай свой личный прогноз, биоритмы', 360, 460);
-            ctx.fillText('и совместимость в Книге Теней и Звёзд:', 360, 495);
-            ctx.fillStyle = '#ffe066'; ctx.font = 'bold 26px sans-serif';
-            ctx.fillText('t.me/' + BOT_USER, 360, 560);
-            ctx.fillStyle = '#94a3b8'; ctx.font = '20px sans-serif';
-            ctx.fillText('Книга Теней и Звёзд • @' + BOT_USER, 360, 790);
-
-            canvas.toBlob(async (blob) => {
-                
-                try {
-                    const file = new File([blob], 'my_day_grimoire.png', { type: 'image/png' });
-                    if (navigator.canShare && navigator.canShare({ files: [file] })) {
-                        await navigator.share({ files: [file], title: 'Мой Космический День', text: shareTxt + ' ' + cleanShareLink });
-                        return;
-                    }
-                } catch (e) {}
-
-                const a = document.createElement('a');
-                a.href = URL.createObjectURL(blob);
-                a.download = 'my_day_grimoire.png';
-                a.click();
-                window.open(tgShareUrl, '_blank');
-            });
-
-        });
-        if (adSlot) core.insertBefore(btn, adSlot);
-        else core.appendChild(btn);
-    }, 1200);
-
+    
     // 1. Красивый стиль кнопки PDF в Синастрии (как в Натальной карте)
     const synDlBtn = document.getElementById('synastry-pdf-download-btn');
     if (synDlBtn) {
