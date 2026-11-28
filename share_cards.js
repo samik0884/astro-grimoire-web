@@ -251,8 +251,10 @@ document.addEventListener('DOMContentLoaded', () => {
         if (!core || core.children.length === 0 || document.getElementById('share-myday-btn')) return;
 
         const btn = makeShareBtn('share-myday-btn', '📸 Поделиться прогнозом дня', () => {
+            const cleanShareLink = BOT_LINK + '?start=share_myday';
             const shareTxt = '✨ Мой космический прогноз на сегодня! Проверь свой в Книге Теней и Звёзд:';
-            const tgShareUrl = ['https:/', 't.me', 'share', 'url?url='].join('/') + encodeURIComponent(BOT_LINK) + '&text=' + encodeURIComponent(shareTxt);
+            const tgShareUrl = ['https:/', 't.me', 'share', 'url?url='].join('/') + encodeURIComponent(cleanShareLink) + '&text=' + encodeURIComponent(shareTxt);
+
 
             if (window.Telegram?.WebApp?.openTelegramLink) {
                 window.Telegram.WebApp.openTelegramLink(tgShareUrl);
@@ -295,7 +297,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 try {
                     const file = new File([blob], 'my_day_grimoire.png', { type: 'image/png' });
                     if (navigator.canShare && navigator.canShare({ files: [file] })) {
-                        await navigator.share({ files: [file], title: 'Мой Космический День', text: shareTxt + ' ' + BOT_LINK });
+                        await navigator.share({ files: [file], title: 'Мой Космический День', text: shareTxt + ' ' + cleanShareLink });
                         return;
                     }
                 } catch (e) {}
