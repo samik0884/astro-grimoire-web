@@ -4,6 +4,19 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>Astrology Web App</title>
+         <script>
+(function() {
+    const _origAlert = window.alert;
+    window.alert = function(msg) {
+        if (typeof msg === 'string' && msg.includes('Unable to retrieve launch parameters')) {
+            console.warn('Telegram WebApp SDK fallback suppressed:', msg);
+            return;
+        }
+        return _origAlert.apply(this, arguments);
+    };
+})();
+</script>
+
     <script src="https://telegram.org/js/telegram-web-app.js"></script>
     
     <link rel="stylesheet" href="css/style.css?v=111">
