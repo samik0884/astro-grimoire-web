@@ -2031,15 +2031,25 @@ document.addEventListener('click', (e) => {
     <span style="color: #cbd5e1; font-size: 12.5px !important;">Персональные прогнозы, PDF-книги и ежедневный компас в боте</span>
   </div>
   <div style="display: grid; grid-template-columns: 1.25fr 0.75fr; gap: 8px;">
-    <a href="https://t.me/yznaigoroskop_bot?start=pinterest" target="_blank" style="display: flex; align-items: center; justify-content: center; background: linear-gradient(135deg, #ffe066, #c99e3a); color: #090710; font-weight: 700; font-size: 13.5px !important; padding: 11px 12px; border-radius: 12px; text-decoration: none; box-shadow: 0 4px 14px rgba(226, 194, 117, 0.35);">🔮 Открыть бота →</a>
-    <a href="https://t.me/yznaigoroskop_canal" target="_blank" style="display: flex; align-items: center; justify-content: center; background: rgba(167, 139, 250, 0.14); color: #ffe066; border: 1px solid rgba(226, 194, 117, 0.45); font-weight: 700; font-size: 13px !important; padding: 11px 10px; border-radius: 12px; text-decoration: none;">📢 Канал</a>
+    <a href="https://t.me/yznaigoroskop_bot?start=pinterest" target="_blank" style="display: flex; align-items: center; justify-content: center; background: linear-gradient(135deg, #ffe066, #c99e3a); color: #090710; font-weight: 700; font-size: 13.5px !important; padding: 11px 12px; border-radius: 12px; text-decoration: none; box-shadow: 0 4px 14px rgba(226, 194, 117, 0.35);">🔮 Перейти в бота →</a>
+    <a href="https://t.me/yznaigoroskop_canal" target="_blank" style="display: flex; align-items: center; justify-content: center; background: rgba(167, 139, 250, 0.14); color: #ffe066; border: 1px solid rgba(226, 194, 117, 0.45); font-weight: 700; font-size: 13px !important; padding: 11px 10px; border-radius: 12px; text-decoration: none;">📢 Перейти в наш Канал</a>
   </div>
 </div>
 
 <script>
 (function() {
     const CONSENT_KEY = 'grimoire_terms_accepted_v1';
-    const isTg = Boolean(window.Telegram && window.Telegram.WebApp && window.Telegram.WebApp.initData);
+    const tgApp = window.Telegram && window.Telegram.WebApp;
+    const isTg = Boolean(
+        tgApp && (
+            tgApp.initData ||
+            (tgApp.initDataUnsafe && tgApp.initDataUnsafe.user) ||
+            (tgApp.platform && tgApp.platform !== 'unknown') ||
+            location.hash.includes('tgWebApp') ||
+            location.search.includes('tgWebApp')
+        )
+    );
+
     const cb = document.getElementById('cover-consent-checkbox');
     const consentWrap = document.getElementById('cover-consent-wrap');
 
