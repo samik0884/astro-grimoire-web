@@ -797,15 +797,10 @@
     }, { passive: true });
 })();
 
-// === Визуальный пакет Оракула v4: Магия свечей, Магический шар и Чайный алхимик ===
+// === Вылет звёздных искр при переключении нижних вкладок меню (обычные тапы — спокойная золотая волна) ===
 (function () {
-    function isOff() {
-        return localStorage.getItem('astro_fx_off') === '1';
-    }
-
-    // Универсальный Canvas-генератор для 3 стихий (fire / ball / tea)
-    function launchOracleRitualFx(type, cx, cy) {
-        if (isOff()) return;
+    function launchNavTabSparkle(cx, cy) {
+        if (localStorage.getItem('astro_fx_off') === '1') return;
         var cv = document.createElement('canvas');
         cv.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:100050';
         cv.width = window.innerWidth;
@@ -813,138 +808,54 @@
         document.body.appendChild(cv);
         var ctx = cv.getContext('2d');
 
-        var ox = cx || cv.width * 0.5;
-        var oy = cy || cv.height * 0.48;
         var parts = [];
-
-        if (type === 'candle') {
-            // 🕯️ Искры пламени + лёгкий серебристый дымок намерения
-            for (var i = 0; i < 34; i++) {
-                var isSmoke = i % 3 === 0;
-                parts.push({
-                    x: ox + (Math.random() - 0.5) * 36,
-                    y: oy + (Math.random() - 0.5) * 16,
-                    vx: (Math.random() - 0.5) * (isSmoke ? 0.9 : 1.6),
-                    vy: isSmoke ? (-1.1 - Math.random() * 1.4) : (-2.2 - Math.random() * 3.0),
-                    r: isSmoke ? (5 + Math.random() * 6) : (1.5 + Math.random() * 2.2),
-                    c: isSmoke ? 'rgba(203,213,225,0.22)' : (i % 2 === 0 ? '#ffe066' : '#fb923c'),
-                    smoke: isSmoke,
-                    wobble: Math.random() * Math.PI * 2,
-                    life: 55 + Math.random() * 25,
-                    maxLife: 80
-                });
-            }
-        } else if (type === 'ball') {
-            // 🔮 Вихрь аметистово-лазурного тумана + вспышка прозрения
-            for (var j = 0; j < 55; j++) {
-                parts.push({
-                    ang: (Math.PI * 2 * j) / 55 + Math.random() * 0.4,
-                    rad: 18 + Math.random() * 75,
-                    va: (j % 2 === 0 ? 1 : -1) * (0.06 + Math.random() * 0.05),
-                    vr: -0.65,
-                    r: 3 + Math.random() * 5,
-                    c: j % 3 === 0 ? '#38bdf8' : (j % 3 === 1 ? '#a855f7' : '#ffe066'),
-                    life: 52,
-                    maxLife: 52
-                });
-            }
-        } else if (type === 'tea') {
-            // 🍵 Струйки ароматного пара + золотые и изумрудные листочки трав
-            for (var k = 0; k < 28; k++) {
-                var isLeaf = k % 3 !== 0;
-                parts.push({
-                    x: ox + (Math.random() - 0.5) * 54,
-                    y: oy + (Math.random() - 0.5) * 14,
-                    vx: (Math.random() - 0.5) * 1.2,
-                    vy: -1.3 - Math.random() * 1.8,
-                    r: isLeaf ? (3.5 + Math.random() * 2.5) : (6 + Math.random() * 6),
-                    c: isLeaf ? (k % 2 === 0 ? '#34d399' : '#ffe066') : 'rgba(255,255,255,0.2)',
-                    leaf: isLeaf,
-                    rot: Math.random() * Math.PI,
-                    vrot: (Math.random() - 0.5) * 0.14,
-                    wobble: Math.random() * Math.PI * 2,
-                    life: 60 + Math.random() * 20,
-                    maxLife: 80
-                });
-            }
+        var colors = ['#ffe066', '#a78bfa', '#38bdf8'];
+        for (var i = 0; i < 24; i++) {
+            var ang = -Math.PI * (0.1 + Math.random() * 0.8); // веер вверх от нижней панели
+            var spd = 1.6 + Math.random() * 3.4;
+            parts.push({
+                x: cx + (Math.random() - 0.5) * 24,
+                y: cy,
+                vx: Math.cos(ang) * spd,
+                vy: Math.sin(ang) * spd,
+                r: 1.5 + Math.random() * 2.2,
+                c: colors[i % colors.length],
+                life: 36 + Math.random() * 14,
+                maxLife: 50
+            });
         }
 
         function tick() {
             ctx.clearRect(0, 0, cv.width, cv.height);
             var alive = false;
-
             parts.forEach(function (p) {
                 if (p.life <= 0) return;
                 alive = true;
+                p.x += p.vx;
+                p.y += p.vy;
+                p.vy += 0.08;
                 p.life--;
-                var alpha = Math.max(0, p.life / p.maxLife);
-
-                if (type === 'ball') {
-                    p.ang += p.va;
-                    p.rad = Math.max(3, p.rad + p.vr);
-                    var bx = ox + Math.cos(p.ang) * p.rad;
-                    var by = oy + Math.sin(p.ang) * p.rad;
-                    ctx.save();
-                    ctx.globalAlpha = alpha * 0.75;
-                    ctx.fillStyle = p.c;
-                    ctx.shadowBlur = 12;
-                    ctx.shadowColor = p.c;
-                    ctx.beginPath();
-                    ctx.arc(bx, by, p.r, 0, Math.PI * 2);
-                    ctx.fill();
-                    ctx.restore();
-                } else {
-                    p.wobble += 0.08;
-                    p.x += p.vx + Math.sin(p.wobble) * 0.45;
-                    p.y += p.vy;
-                    ctx.save();
-                    ctx.globalAlpha = alpha;
-                    if (p.leaf) {
-                        p.rot += p.vrot;
-                        ctx.translate(p.x, p.y);
-                        ctx.rotate(p.rot);
-                        ctx.fillStyle = p.c;
-                        ctx.beginPath();
-                        ctx.ellipse(0, 0, p.r * 1.4, p.r * 0.65, 0, 0, Math.PI * 2);
-                        ctx.fill();
-                    } else {
-                        ctx.fillStyle = p.c;
-                        if (!p.smoke) {
-                            ctx.shadowBlur = 8;
-                            ctx.shadowColor = p.c;
-                        }
-                        ctx.beginPath();
-                        ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
-                        ctx.fill();
-                    }
-                    ctx.restore();
-                }
+                ctx.save();
+                ctx.globalAlpha = Math.max(0, (p.life / p.maxLife) * 0.85);
+                ctx.fillStyle = p.c;
+                ctx.shadowBlur = 8;
+                ctx.shadowColor = p.c;
+                ctx.beginPath();
+                ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.restore();
             });
-
             if (alive) requestAnimationFrame(tick);
             else cv.remove();
         }
         requestAnimationFrame(tick);
     }
 
-    // Ловим нажатия внутри Магии свечей, Магического шара и Чайного алхимика
     document.addEventListener('pointerdown', function (e) {
-        if (isOff()) return;
-        var el = e.target.closest('button, [id*="candle"], [id*="ball"], [id*="sphere"], [id*="tea"], .oracle-tool-box');
-        if (!el) return;
-
-        var screenTxt = (document.getElementById('screen-oracle')?.textContent || '');
-        var btnTxt = (el.textContent || '');
-
-        if (/Зажечь свечу|Свеч|Огненный ритуал|Намерение/i.test(btnTxt) || (screenTxt.indexOf('Магия свечей') !== -1 && el.tagName === 'BUTTON')) {
-            launchOracleRitualFx('candle', e.clientX, e.clientY - 15);
-            try { window.Telegram?.WebApp?.HapticFeedback?.impactOccurred('light'); } catch (err) {}
-        } else if (/Коснуться шара|Спросить шар|Магический шар|Узнать ответ/i.test(btnTxt) || (screenTxt.indexOf('Магический шар') !== -1 && (el.tagName === 'BUTTON' || el.offsetWidth > 120))) {
-            launchOracleRitualFx('ball', e.clientX, e.clientY);
-            try { window.Telegram?.WebApp?.HapticFeedback?.impactOccurred('medium'); } catch (err) {}
-        } else if (/Заварить|Сбор|Напиток|Алхимик|Другой рецепт/i.test(btnTxt) || (screenTxt.indexOf('Чайный алхимик') !== -1 && el.tagName === 'BUTTON')) {
-            launchOracleRitualFx('tea', e.clientX, e.clientY - 10);
-            try { window.Telegram?.WebApp?.HapticFeedback?.impactOccurred('light'); } catch (err) {}
-        }
+        if (localStorage.getItem('astro_fx_off') === '1') return;
+        var navBtn = e.target.closest('.bottom-nav .nav-btn');
+        if (!navBtn) return;
+        var rect = navBtn.getBoundingClientRect();
+        launchNavTabSparkle(rect.left + rect.width * 0.5, rect.top + 10);
     }, { passive: true });
 })();
