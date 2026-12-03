@@ -21,6 +21,15 @@
         sheet.style.display = 'flex';
     }
 
+    function hashSeed(s) {
+        let h = 2166136261;
+        for (let i = 0; i < s.length; i++) {
+            h ^= s.charCodeAt(i);
+            h = Math.imul(h, 16777619);
+        }
+        return Math.abs(h >>> 0);
+    }
+
     window.openSigilGeneratorTool = function() {
         openModal('🔯 Генератор Сигилы Дня', (body) => {
             const p = JSON.parse(localStorage.getItem('astro_user_profile') || 'null');
@@ -28,10 +37,10 @@
             const dayInfo = PLANETS_BY_DAY.at(new Date().getDay());
 
             const wrap = document.createElement('div');
-            wrap.style.cssText = 'display:flex;flex-direction:column;gap:12px;align-items:center;';
+            wrap.style.cssText = 'display:flex;flex-direction:column;gap:10px;align-items:center;';
 
             const desc = document.createElement('p');
-            desc.style.cssText = 'color:#cbd5e1;font-size:13px;margin:0;width:100%;';
+            desc.style.cssText = 'color:#cbd5e1;font-size:12.5px;margin:0;width:100%;';
             desc.innerHTML = 'Сакральная геометрия выстраивается по вибрации твоего имени и управителя суток (<b>' + dayInfo.name + '</b>).';
 
             const row = document.createElement('div');
@@ -41,16 +50,42 @@
             nameInp.type = 'text';
             nameInp.value = defaultName;
             nameInp.placeholder = 'Твоё имя или слово силы...';
-            nameInp.style.cssText = 'flex:1;height:40px;padding:0 12px;background:#0d0a14;color:#ffe066;border:1px solid rgba(226,194,117,0.4);border-radius:12px;';
+            nameInp.style.cssText = 'flex:1;height:38px;padding:0 12px;background:#0d0a14;color:#ffe066;border:1px solid rgba(226,194,117,0.4);border-radius:12px;';
 
             const intentSel = document.createElement('select');
-            intentSel.style.cssText = 'flex:1;height:40px;padding:0 10px;background:#0d0a14;color:#fff;border:1px solid rgba(226,194,117,0.4);border-radius:12px;';
+            intentSel.style.cssText = 'flex:1;height:38px;padding:0 10px;background:#0d0a14;color:#fff;border:1px solid rgba(226,194,117,0.4);border-radius:12px;';
             [['protect', '🛡️ Защита'], ['wealth', '💰 Достаток'], ['love', '💞 Любовь'], ['clarity', '🧠 Ясность']].forEach(([v, t]) => {
                 const o = document.createElement('option');
                 o.value = v; o.textContent = t;
                 intentSel.appendChild(o);
             });
             row.append(nameInp, intentSel);
+
+            let currentStyle = 'sigil';
+            const styleRow = document.createElement('div');
+            styleRow.style.cssText = 'display:grid;grid-template-columns:repeat(4,1fr);gap:6px;width:100%;';
+            [['sigil', '🔯 Сигила'], ['runes', 'ᚠ Руны'], ['mandala', '🌸 Мандала'], ['glyph', '🪐 Глиф']].forEach(([stKey, stLabel], idx) => {
+                const sb = document.createElement('button');
+                sb.type = 'button';
+                sb.textContent = stLabel;
+                sb.style.cssText = 'padding:7px 4px;border-radius:10px;font-size:11px;cursor:pointer;' +
+                    (idx === 0
+                        ? 'border:1px solid #ffe066;background:rgba(226,194,117,0.2);color:#ffe066;font-weight:bold;'
+                        : 'border:1px solid rgba(255,255,255,0.15);background:#0d0a14;color:#cbd5e1;');
+                sb.onclick = () => {
+                    currentStyle = stKey;
+                    styleRow.querySelectorAll('button').forEach(b => {
+                        const act = b === sb;
+                        b.style.borderColor = act ? '#ffe066' : 'rgba(255,255,255,0.15)';
+                        b.style.background = act ? 'rgba(226,194,117,0.2)' : '#0d0a14';
+                        b.style.color = act ? '#ffe066' : '#cbd5e1';
+                        b.style.fontWeight = act ? 'bold' : 'normal';
+                    });
+                    drawSigil();
+                };
+                styleRow.appendChild(sb);
+            });
+
             let customBgImg = null;
             const bgRow = document.createElement('div');
             bgRow.style.cssText = 'display:flex;gap:8px;width:100%;';
@@ -96,87 +131,184 @@
             };
             bgRow.append(fileInp, uploadBtn, resetBgBtn);
 
-
             const canvas = document.createElement('canvas');
             canvas.width = 1080;
             canvas.height = 1920;
-            canvas.style.cssText = 'width:190px;height:338px;border-radius:16px;border:1.5px solid #e2c275;box-shadow:0 0 25px rgba(226,194,117,0.25);background:#090710;';
+            canvas.style.cssText = 'width:195px;height:346px;border-radius:16px;border:1.5px solid #e2c275;box-shadow:0 0 28px rgba(226,194,117,0.3);background:#090710;';
+
             const drawSigil = () => {
+                const W = 1080, H = 1920, cx = 540, cy = 960;
                 const ctx = canvas.getContext('2d');
-                const seedStr = (nameInp.value.trim() || 'ASTRAL') + '_' + intentSel.value + '_' + new Date().toISOString().split('T').at(0);
-                let hash = 2166136261;
-                for (let i = 0; i < seedStr.length; i++) {
-                    hash ^= seedStr.charCodeAt(i);
-                    hash = Math.imul(hash, 16777619);
-                }
+                const seedStr = (nameInp.value.trim() || 'ASTRAL') + '_' + intentSel.value + '_' + currentStyle + '_' + new Date().toISOString().split('T').at(0);
+                let hash = hashSeed(seedStr);
                 const nextRand = () => {
                     hash = (Math.imul(hash, 1664525) + 1013904223) >>> 0;
                     return hash / 4294967296;
                 };
 
+                const PALETTES = {
+                    sigil:   { core: dayInfo.color, mid: '#e2c275', glow: '#a855f7', neb1: '#2e1065', neb2: '#140e29' },
+                    runes:   { core: '#e0f2fe', mid: '#38bdf8', glow: '#0284c7', neb1: '#082f49', neb2: '#0f172a' },
+                    mandala: { core: '#fde68a', mid: '#f59e0b', glow: '#ec4899', neb1: '#4c0519', neb2: '#1e1b4b' },
+                    glyph:   { core: '#f8fafc', mid: '#e2c275', glow: '#6366f1', neb1: '#090710', neb2: '#110e1b' }
+                };
+                const pal = PALETTES[currentStyle] || PALETTES.sigil;
+
+                ctx.clearRect(0, 0, W, H);
                 if (customBgImg) {
-                    const scale = Math.max(1080 / customBgImg.width, 1920 / customBgImg.height);
-                    const w = customBgImg.width * scale;
-                    const h = customBgImg.height * scale;
-                    ctx.drawImage(customBgImg, (1080 - w) / 2, (1920 - h) / 2, w, h);
-                    ctx.fillStyle = 'rgba(9, 7, 16, 0.48)';
-                    ctx.fillRect(0, 0, 1080, 1920);
+                    const scale = Math.max(W / customBgImg.width, H / customBgImg.height);
+                    const w = customBgImg.width * scale, h = customBgImg.height * scale;
+                    ctx.drawImage(customBgImg, (W - w) / 2, (H - h) / 2, w, h);
+                    const over = ctx.createRadialGradient(cx, cy, 120, cx, cy, 980);
+                    over.addColorStop(0, 'rgba(9, 7, 16, 0.45)');
+                    over.addColorStop(1, 'rgba(9, 7, 16, 0.88)');
+                    ctx.fillStyle = over;
+                    ctx.fillRect(0, 0, W, H);
                 } else {
-                    const grad = ctx.createRadialGradient(540, 960, 80, 540, 960, 1100);
-                    grad.addColorStop(0, '#1e1636');
-                    grad.addColorStop(0.55, '#0e0b1a');
+                    const grad = ctx.createRadialGradient(cx, cy, 60, cx, cy, 980);
+                    grad.addColorStop(0, pal.neb1);
+                    grad.addColorStop(0.55, pal.neb2);
                     grad.addColorStop(1, '#06050c');
                     ctx.fillStyle = grad;
-                    ctx.fillRect(0, 0, 1080, 1920);
+                    ctx.fillRect(0, 0, W, H);
                 }
 
-
-                for (let i = 0; i < 110; i++) {
-                    ctx.fillStyle = i % 3 === 0 ? 'rgba(255,224,102,0.55)' : 'rgba(167,139,250,0.45)';
+                for (let i = 0; i < 150; i++) {
+                    ctx.fillStyle = i % 3 === 0 ? pal.core : 'rgba(255,255,255,0.65)';
+                    ctx.globalAlpha = 0.25 + nextRand() * 0.65;
                     ctx.beginPath();
-                    ctx.arc(nextRand() * 1080, nextRand() * 1920, 1 + nextRand() * 2.5, 0, Math.PI * 2);
+                    ctx.arc(nextRand() * W, nextRand() * H, 1 + nextRand() * 2.4, 0, Math.PI * 2);
                     ctx.fill();
                 }
-
-                const cx = 540, cy = 960, R = 360;
+                ctx.globalAlpha = 1;
                 ctx.save();
-                ctx.shadowColor = dayInfo.color;
-                ctx.shadowBlur = 28;
-                ctx.strokeStyle = '#e2c275';
-                ctx.lineWidth = 4;
-                ctx.beginPath(); ctx.arc(cx, cy, R, 0, Math.PI * 2); ctx.stroke();
-                ctx.lineWidth = 2;
-                ctx.beginPath(); ctx.arc(cx, cy, R - 26, 0, Math.PI * 2); ctx.stroke();
+                ctx.strokeStyle = pal.mid;
+                ctx.globalAlpha = 0.42; ctx.lineWidth = 2;
+                ctx.strokeRect(48, 48, W - 96, H - 96);
+                ctx.globalAlpha = 0.2;
+                ctx.strokeRect(64, 64, W - 128, H - 128);
+                ctx.globalAlpha = 0.8;
+                ctx.fillStyle = pal.core;
+                ctx.font = '32px serif';
+                ctx.textAlign = 'center';
+                ctx.fillText('🌒', 96, 108);
+                ctx.fillText('🌔', W - 96, 108);
+                ctx.fillText('🌘', 96, H - 82);
+                ctx.fillText('🌖', W - 96, H - 82);
+                ctx.restore();
+
+                const R_OUT = 390, R_MID = 335, R_IN = 275;
+                ctx.save();
+                ctx.shadowColor = pal.glow;
+                ctx.shadowBlur = 26;
+                ctx.strokeStyle = pal.mid;
+                ctx.lineWidth = 3.5;
+                ctx.beginPath(); ctx.arc(cx, cy, R_OUT, 0, Math.PI * 2); ctx.stroke();
+                ctx.lineWidth = 1.5; ctx.globalAlpha = 0.72;
+                ctx.beginPath(); ctx.arc(cx, cy, R_MID, 0, Math.PI * 2); ctx.stroke();
+                ctx.beginPath(); ctx.arc(cx, cy, R_IN, 0, Math.PI * 2); ctx.stroke();
+
+                for (let t = 0; t < 72; t++) {
+                    const a = (Math.PI * 2 * t) / 72;
+                    const r1 = t % 6 === 0 ? R_OUT - 16 : R_OUT - 8;
+                    ctx.beginPath();
+                    ctx.moveTo(cx + Math.cos(a) * r1, cy + Math.sin(a) * r1);
+                    ctx.lineTo(cx + Math.cos(a) * R_OUT, cy + Math.sin(a) * R_OUT);
+                    ctx.stroke();
+                }
+
+                const GLYPHS = currentStyle === 'runes'
+                    ? 'ᚠᚢᚦᚨᚱᚲᚷᚹᚺᚾᛁᛃᛇᛈᛉᛊᛏᛒᛖᛗᛚᛜᛞᛟ'.split('')
+                    : ['♈','♉','♊','♋','♌','♍','♎','♏','♐','♑','♒','♓','☉','☽','☿','♀','♂','♃','♄','♅','♆','♇','☊','☋'];
+                ctx.font = 'bold 25px serif';
+                ctx.fillStyle = pal.core;
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                for (let g = 0; g < 24; g++) {
+                    const ga = (Math.PI * 2 * g) / 24 - Math.PI / 2;
+                    const gx = cx + Math.cos(ga) * ((R_OUT + R_MID) / 2);
+                    const gy = cy + Math.sin(ga) * ((R_OUT + R_MID) / 2);
+                    ctx.save();
+                    ctx.translate(gx, gy);
+                    ctx.rotate(ga + Math.PI / 2);
+                    ctx.fillText(GLYPHS[g % GLYPHS.length], 0, 0);
+                    ctx.restore();
+                }
+                ctx.restore();
+
+                ctx.save();
+                ctx.strokeStyle = pal.glow;
+                ctx.globalAlpha = 0.25; ctx.lineWidth = 2;
+                const petals = currentStyle === 'mandala' ? 12 : 6;
+                for (let p = 0; p < petals; p++) {
+                    const pa = (Math.PI * 2 * p) / petals;
+                    ctx.beginPath();
+                    ctx.arc(cx + Math.cos(pa) * (R_IN * 0.48), cy + Math.sin(pa) * (R_IN * 0.48), R_IN * 0.48, 0, Math.PI * 2);
+                    ctx.stroke();
+                }
+                ctx.restore();
 
                 const points = [];
-                const count = 9;
+                const count = currentStyle === 'mandala' ? 12 : 9;
                 for (let i = 0; i < count; i++) {
-                    const ang = (Math.PI * 2 * i) / count - Math.PI / 2;
-                    const rad = (i % 2 === 0 ? R - 45 : R * 0.55);
+                    const ang = (Math.PI * 2 * i) / count - Math.PI / 2 + (currentStyle === 'glyph' ? 0 : (nextRand() - 0.5) * 0.45);
+                    const rad = currentStyle === 'glyph' ? (R_IN * 0.82) : (i % 2 === 0 ? R_IN * 0.86 : R_IN * (0.42 + nextRand() * 0.25));
                     points.push({ x: cx + Math.cos(ang) * rad, y: cy + Math.sin(ang) * rad });
                 }
 
-                ctx.strokeStyle = dayInfo.color;
-                ctx.lineWidth = 5;
-                ctx.beginPath();
-                let idx = Math.floor(nextRand() * count);
-                ctx.moveTo(points.at(idx).x, points.at(idx).y);
-                for (let s = 0; s < 10; s++) {
-                    idx = (idx + 2 + Math.floor(nextRand() * 4)) % count;
-                    ctx.lineTo(points.at(idx).x, points.at(idx).y);
-                }
-                ctx.stroke();
+                const tracePath = () => {
+                    ctx.beginPath();
+                    if (currentStyle === 'runes') {
+                        ctx.moveTo(cx, cy - R_IN * 0.85);
+                        ctx.lineTo(cx, cy + R_IN * 0.85);
+                        points.forEach((pt, idx) => {
+                            const yOff = cy - R_IN * 0.55 + (idx / points.length) * (R_IN * 1.1);
+                            ctx.moveTo(cx, yOff);
+                            ctx.lineTo(pt.x, pt.y);
+                        });
+                    } else {
+                        let idx = Math.floor(nextRand() * count);
+                        ctx.moveTo(points.at(idx).x, points.at(idx).y);
+                        for (let s = 0; s < (currentStyle === 'mandala' ? count : 10); s++) {
+                            idx = currentStyle === 'mandala' ? ((idx + 5) % count) : ((idx + 2 + Math.floor(nextRand() * 4)) % count);
+                            ctx.lineTo(points.at(idx).x, points.at(idx).y);
+                        }
+                        if (currentStyle === 'mandala') ctx.closePath();
+                    }
+                };
 
-                ctx.fillStyle = '#ffe066';
-                points.forEach(pt => { ctx.beginPath(); ctx.arc(pt.x, pt.y, 8, 0, Math.PI * 2); ctx.fill(); });
-                ctx.beginPath(); ctx.arc(cx, cy, 22, 0, Math.PI * 2); ctx.stroke();
+                ctx.save();
+                ctx.shadowColor = pal.glow; ctx.shadowBlur = 34;
+                ctx.strokeStyle = pal.glow; ctx.lineWidth = 10; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+                tracePath(); ctx.stroke();
                 ctx.restore();
 
-                ctx.fillStyle = '#e2c275';
-                ctx.font = 'bold 34px Georgia, serif';
+                ctx.save();
+                ctx.shadowColor = pal.core; ctx.shadowBlur = 14;
+                ctx.strokeStyle = pal.mid; ctx.lineWidth = 5; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+                tracePath(); ctx.stroke();
+                ctx.restore();
+
+                ctx.save();
+                ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1.8; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+                tracePath(); ctx.stroke();
+
+                points.forEach((pt, idx) => {
+                    ctx.fillStyle = idx === 0 ? '#ffffff' : pal.core;
+                    ctx.shadowColor = pal.core; ctx.shadowBlur = 16;
+                    ctx.beginPath(); ctx.arc(pt.x, pt.y, idx === 0 ? 9 : 6, 0, Math.PI * 2); ctx.fill();
+                });
+                ctx.beginPath(); ctx.strokeStyle = pal.core; ctx.lineWidth = 2.5;
+                ctx.arc(cx, cy, 22, 0, Math.PI * 2); ctx.stroke();
+                ctx.restore();
+
+                ctx.save();
                 ctx.textAlign = 'center';
-                ctx.fillText('КНИГА ТЕНЕЙ И ЗВЁЗД', cx, 360);
-                ctx.fillStyle = dayInfo.color;
+                ctx.fillStyle = pal.mid;
+                ctx.shadowColor = pal.glow; ctx.shadowBlur = 14;
+                ctx.font = 'bold 34px Georgia, serif';
+                ctx.fillText('✦ КНИГА ТЕНЕЙ И ЗВЁЗД ✦', cx, 360);
+                ctx.fillStyle = pal.core;
                 ctx.font = '24px Georgia, serif';
                 ctx.fillText('(@yznaigoroskop_bot)', cx, 405);
 
@@ -186,6 +318,7 @@
                 ctx.fillStyle = '#f3e8ff';
                 ctx.font = 'italic 26px Georgia, serif';
                 ctx.fillText('«' + dayInfo.mantra + '»', cx, 1520);
+                ctx.restore();
             };
 
             drawSigil();
@@ -197,8 +330,7 @@
             dlBtn.className = 'main-gold-btn';
             dlBtn.textContent = '📲 Отправить обои в чат бота (1080×1920)';
             dlBtn.onclick = async () => {
-                const userId = (window.getGrimoireUserId ? window.getGrimoireUserId() : 0) || Number(window.Telegram?.WebApp?.initDataUnsafe?.user?.id || 0);
-
+                const userId = window.getGrimoireUserId ? window.getGrimoireUserId() : 0;
                 const dataUrl = canvas.toDataURL('image/jpeg', 0.92);
 
                 if (userId > 0) {
@@ -229,11 +361,11 @@
                 link.click();
             };
 
-
-            wrap.append(desc, row, bgRow, canvas, dlBtn);
+            wrap.append(desc, row, styleRow, bgRow, canvas, dlBtn);
             body.appendChild(wrap);
         });
     };
+
     window.openSarosWheelTool = function() {
         openModal('🌀 Колесо Сароса (Циклы 18.6 лет)', (body) => {
             const p = JSON.parse(localStorage.getItem('astro_user_profile') || 'null');
