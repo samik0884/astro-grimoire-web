@@ -797,9 +797,9 @@
     }, { passive: true });
 })();
 
-/// === Вылет звёздных искр и лёгкого дымка при переключении нижних вкладок меню ===
+// === Оригинальный эффект дымка и огненных искр при переключении нижних вкладок ===
 (function () {
-    function launchNavTabSmokeAndSparks(cx, cy) {
+    function launchCandleSmoke(cx, cy) {
         if (localStorage.getItem('astro_fx_off') === '1') return;
         var cv = document.createElement('canvas');
         cv.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:100050';
@@ -808,39 +808,42 @@
         document.body.appendChild(cv);
         var ctx = cv.getContext('2d');
 
+        var ox = cx || cv.width * 0.5;
+        var oy = cy || cv.height - 40;
         var parts = [];
-        for (var i = 0; i < 30; i++) {
+
+        for (var i = 0; i < 34; i++) {
             var isSmoke = i % 3 === 0;
-            var ang = -Math.PI * (0.15 + Math.random() * 0.7); // веер вверх от кнопки
-            var spd = isSmoke ? (0.8 + Math.random() * 1.4) : (1.5 + Math.random() * 2.8);
             parts.push({
-                x: cx + (Math.random() - 0.5) * 28,
-                y: cy,
-                vx: Math.cos(ang) * spd,
-                vy: Math.sin(ang) * spd,
-                r: isSmoke ? (5.5 + Math.random() * 6.5) : (1.5 + Math.random() * 2.1),
+                x: ox + (Math.random() - 0.5) * 36,
+                y: oy + (Math.random() - 0.5) * 16,
+                vx: (Math.random() - 0.5) * (isSmoke ? 0.9 : 1.6),
+                vy: isSmoke ? (-1.1 - Math.random() * 1.4) : (-2.2 - Math.random() * 3.0),
+                r: isSmoke ? (5 + Math.random() * 6) : (1.5 + Math.random() * 2.2),
                 c: isSmoke ? 'rgba(203,213,225,0.22)' : (i % 2 === 0 ? '#ffe066' : '#fb923c'),
                 smoke: isSmoke,
                 wobble: Math.random() * Math.PI * 2,
-                life: isSmoke ? (48 + Math.random() * 18) : (36 + Math.random() * 14),
-                maxLife: 66
+                life: 55 + Math.random() * 25,
+                maxLife: 80
             });
         }
 
         function tick() {
             ctx.clearRect(0, 0, cv.width, cv.height);
             var alive = false;
+
             parts.forEach(function (p) {
                 if (p.life <= 0) return;
                 alive = true;
-                p.wobble += 0.08;
-                p.x += p.vx + (p.smoke ? Math.sin(p.wobble) * 0.4 : 0);
-                p.y += p.vy;
-                if (!p.smoke) p.vy += 0.06;
                 p.life--;
+                var alpha = Math.max(0, p.life / p.maxLife);
+
+                p.wobble += 0.08;
+                p.x += p.vx + Math.sin(p.wobble) * 0.45;
+                p.y += p.vy;
 
                 ctx.save();
-                ctx.globalAlpha = Math.max(0, (p.life / p.maxLife) * (p.smoke ? 0.7 : 0.9));
+                ctx.globalAlpha = alpha;
                 ctx.fillStyle = p.c;
                 if (!p.smoke) {
                     ctx.shadowBlur = 8;
@@ -851,6 +854,7 @@
                 ctx.fill();
                 ctx.restore();
             });
+
             if (alive) requestAnimationFrame(tick);
             else cv.remove();
         }
@@ -861,7 +865,6 @@
         if (localStorage.getItem('astro_fx_off') === '1') return;
         var navBtn = e.target.closest('.bottom-nav .nav-btn');
         if (!navBtn) return;
-        var rect = navBtn.getBoundingClientRect();
-        launchNavTabSmokeAndSparks(rect.left + rect.width * 0.5, rect.top + 8);
+        launchCandleSmoke(e.clientX, e.clientY - 15);
     }, { passive: true });
 })();
