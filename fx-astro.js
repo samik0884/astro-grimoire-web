@@ -929,12 +929,11 @@
         if (!navBtn) return;
 
         var txt = navBtn.textContent || '';
-        if (/Оракул|Астропроцессор/i.test(txt)) {
-            launchOracleRitualFx('ball', e.clientX, e.clientY - 20);
-        } else if (/Профиль/i.test(txt)) {
+        if (/Профиль/i.test(txt)) {
             launchOracleRitualFx('tea', e.clientX, e.clientY - 10);
         } else {
             launchOracleRitualFx('candle', e.clientX, e.clientY - 15);
         }
+
     }, { passive: true });
 })();
