@@ -797,9 +797,9 @@
     }, { passive: true });
 })();
 
-// === Вылет звёздных искр при переключении нижних вкладок меню (обычные тапы — спокойная золотая волна) ===
+/// === Вылет звёздных искр и лёгкого дымка при переключении нижних вкладок меню ===
 (function () {
-    function launchNavTabSparkle(cx, cy) {
+    function launchNavTabSmokeAndSparks(cx, cy) {
         if (localStorage.getItem('astro_fx_off') === '1') return;
         var cv = document.createElement('canvas');
         cv.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:100050';
@@ -809,19 +809,21 @@
         var ctx = cv.getContext('2d');
 
         var parts = [];
-        var colors = ['#ffe066', '#a78bfa', '#38bdf8'];
-        for (var i = 0; i < 24; i++) {
-            var ang = -Math.PI * (0.1 + Math.random() * 0.8); // веер вверх от нижней панели
-            var spd = 1.6 + Math.random() * 3.4;
+        for (var i = 0; i < 30; i++) {
+            var isSmoke = i % 3 === 0;
+            var ang = -Math.PI * (0.15 + Math.random() * 0.7); // веер вверх от кнопки
+            var spd = isSmoke ? (0.8 + Math.random() * 1.4) : (1.5 + Math.random() * 2.8);
             parts.push({
-                x: cx + (Math.random() - 0.5) * 24,
+                x: cx + (Math.random() - 0.5) * 28,
                 y: cy,
                 vx: Math.cos(ang) * spd,
                 vy: Math.sin(ang) * spd,
-                r: 1.5 + Math.random() * 2.2,
-                c: colors[i % colors.length],
-                life: 36 + Math.random() * 14,
-                maxLife: 50
+                r: isSmoke ? (5.5 + Math.random() * 6.5) : (1.5 + Math.random() * 2.1),
+                c: isSmoke ? 'rgba(203,213,225,0.22)' : (i % 2 === 0 ? '#ffe066' : '#fb923c'),
+                smoke: isSmoke,
+                wobble: Math.random() * Math.PI * 2,
+                life: isSmoke ? (48 + Math.random() * 18) : (36 + Math.random() * 14),
+                maxLife: 66
             });
         }
 
@@ -831,15 +833,19 @@
             parts.forEach(function (p) {
                 if (p.life <= 0) return;
                 alive = true;
-                p.x += p.vx;
+                p.wobble += 0.08;
+                p.x += p.vx + (p.smoke ? Math.sin(p.wobble) * 0.4 : 0);
                 p.y += p.vy;
-                p.vy += 0.08;
+                if (!p.smoke) p.vy += 0.06;
                 p.life--;
+
                 ctx.save();
-                ctx.globalAlpha = Math.max(0, (p.life / p.maxLife) * 0.85);
+                ctx.globalAlpha = Math.max(0, (p.life / p.maxLife) * (p.smoke ? 0.7 : 0.9));
                 ctx.fillStyle = p.c;
-                ctx.shadowBlur = 8;
-                ctx.shadowColor = p.c;
+                if (!p.smoke) {
+                    ctx.shadowBlur = 8;
+                    ctx.shadowColor = p.c;
+                }
                 ctx.beginPath();
                 ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
                 ctx.fill();
@@ -856,6 +862,6 @@
         var navBtn = e.target.closest('.bottom-nav .nav-btn');
         if (!navBtn) return;
         var rect = navBtn.getBoundingClientRect();
-        launchNavTabSparkle(rect.left + rect.width * 0.5, rect.top + 10);
+        launchNavTabSmokeAndSparks(rect.left + rect.width * 0.5, rect.top + 8);
     }, { passive: true });
 })();
