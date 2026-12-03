@@ -205,11 +205,12 @@ document.addEventListener('DOMContentLoaded', () => {
         return '🕯 Новичок Круга (Путь 30 дней)';
     }
 
-    function renderAltarWidget() {
+        function renderAltarWidget() {
         const st = serverOrderState; const today = st.today;
         const checkedToday = st.last_date === today;
         const displayStreak = Math.min(30, st.streak);
         const isUnlocked = Number(window.getGrimoireUserId()) === 7578047295 || (st.streak >= 30 && checkedToday);
+        const isFrozen = Boolean(st.frozen) && st.streak > 0;
 
         altarBox.textContent = '';
 
@@ -224,28 +225,75 @@ document.addEventListener('DOMContentLoaded', () => {
         head.append(hTitle, hBadge);
 
         const rankRow = document.createElement('div');
-        rankRow.style.cssText = 'color:#a78bfa;font-size:12px;margin-bottom:10px;';
+        rankRow.style.cssText = 'color:#a78bfa;font-size:12px;margin-bottom:8px;';
         rankRow.textContent = 'Титул: ' + getRankName(st.streak);
 
         const milestonesInfo = document.createElement('div');
-        milestonesInfo.style.cssText = 'display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px;font-size:10.5px;color:#cbd5e1;';
+        milestonesInfo.style.cssText = 'display:flex;flex-wrap:wrap;gap:5px;margin-bottom:10px;font-size:10px;color:#cbd5e1;';
         ['7д: 🎫 без рекл.', '14д: +15💎', '21д: +25💎', '28д: +40💎', '30д: 👑 Комната'].forEach(lbl => {
             const tag = document.createElement('span');
-            tag.style.cssText = 'background:rgba(255,255,255,0.04);border:1px solid rgba(226,194,117,0.2);padding:2px 7px;border-radius:8px;';
+            tag.style.cssText = 'background:rgba(255,255,255,0.04);border:1px solid rgba(226,194,117,0.2);padding:2px 6px;border-radius:8px;';
             tag.textContent = lbl;
             milestonesInfo.appendChild(tag);
         });
 
         const isVip = Boolean(window.USER_AD_FREE);
         const progressAds = st.ads_today % 3;
+
+        const restoreWrap = document.createElement('div');
+        if (isFrozen) {
+            restoreWrap.style.cssText = 'background:rgba(239,68,68,0.1);border:1px solid rgba(239,68,68,0.45);border-radius:12px;padding:10px;margin-bottom:10px;display:flex;flex-direction:column;gap:8px;';
+            const warnTxt = document.createElement('div');
+            warnTxt.style.cssText = 'color:#fca5a5;font-size:12px;text-align:center;';
+            warnTxt.innerHTML = '❄️ <b>Огонь угас вчера!</b> У вас есть 24 часа, чтобы спасти серию <b>' + st.streak + ' дн.</b>:';
+
+            const btnRow = document.createElement('div');
+            btnRow.style.cssText = 'display:flex;gap:8px;';
+
+            const callRestore = async (method) => {
+                const res = await fetch('/api/v1/user/order-restore', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ user_id: window.getGrimoireUserId(), method: method })
+                });
+                const ans = await res.json();
+                if (ans.restored) {
+                    serverOrderState = ans;
+                    if (window.syncUserWallet) window.syncUserWallet();
+                    if (window.Telegram?.WebApp?.showAlert) window.Telegram.WebApp.showAlert(ans.message);
+                    else alert(ans.message);
+                    renderAltarWidget();
+                } else if (ans.message) {
+                    alert(ans.message);
+                }
+            };
+
+            const adSaveBtn = document.createElement('button');
+            adSaveBtn.type = 'button';
+            adSaveBtn.style.cssText = 'flex:1;padding:9px 6px;border-radius:10px;border:none;background:linear-gradient(135deg,#10b981,#059669);color:#090710;font-weight:bold;font-size:11.5px;cursor:pointer;';
+            adSaveBtn.textContent = '🎬 Спасти за 1 рекламу';
+            adSaveBtn.onclick = () => callRestore('ad');
+
+            const gemSaveBtn = document.createElement('button');
+            gemSaveBtn.type = 'button';
+            gemSaveBtn.style.cssText = 'flex:1;padding:9px 6px;border-radius:10px;border:1px solid #e2c275;background:rgba(226,194,117,0.14);color:#ffe066;font-weight:bold;font-size:11.5px;cursor:pointer;';
+            gemSaveBtn.textContent = '💎 Спасти за 5 💎';
+            gemSaveBtn.onclick = () => callRestore('crystals');
+
+            btnRow.append(adSaveBtn, gemSaveBtn);
+            restoreWrap.append(warnTxt, btnRow);
+        }
+
         const checkinBtn = document.createElement('button');
         checkinBtn.type = 'button';
-        checkinBtn.style.cssText = 'width:100%;padding:11px 12px;border-radius:12px;font-weight:bold;font-size:12.5px;cursor:pointer;margin-bottom:10px;' +
+        checkinBtn.style.cssText = 'width:100%;padding:10px 12px;border-radius:12px;font-weight:bold;font-size:12.5px;cursor:pointer;margin-bottom:10px;' +
             (checkedToday
                 ? 'border:1px solid rgba(16,185,129,0.45);background:rgba(16,185,129,0.12);color:#10b981;'
                 : 'border:none;background:linear-gradient(135deg,#e2c275 0%,#b89343 100%);color:#090710;');
 
-        if (checkedToday) {
+        if (isFrozen) {
+            checkinBtn.style.display = 'none';
+        } else if (checkedToday) {
             checkinBtn.textContent = isVip
                 ? '✅ День засчитан • Серия: ' + st.streak + ' дн.'
                 : '✅ День засчитан (' + st.ads_today + '/6 эфиров) • Серия: ' + st.streak + ' дн.';
@@ -293,15 +341,15 @@ document.addEventListener('DOMContentLoaded', () => {
         };
 
         const calGrid = document.createElement('div');
-        calGrid.style.cssText = 'display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin-bottom:14px;';
+        calGrid.style.cssText = 'display:grid;grid-template-columns:repeat(10,1fr);gap:4px;margin-bottom:10px;';
         for (let d = 1; d <= 30; d++) {
             const isDone = d <= displayStreak;
-            const isNext = !checkedToday && d === displayStreak + 1;
+            const isNext = !checkedToday && !isFrozen && d === displayStreak + 1;
             const canTapToday = isNext || (checkedToday && !isVip && st.ads_today < 6 && d === displayStreak);
             const isMilestone = Boolean(MILESTONE_ICONS[d]);
 
             const cell = document.createElement('div');
-            cell.style.cssText = 'aspect-ratio:1/1;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:' + (isMilestone && !isDone ? '10px' : '11.5px') + ';' +
+            cell.style.cssText = 'height:28px;border-radius:7px;display:flex;align-items:center;justify-content:center;font-size:' + (isMilestone && !isDone ? '9.5px' : '11px') + ';' +
                 'background:' + (isDone ? 'linear-gradient(135deg,rgba(226,194,117,0.32),rgba(167,139,250,0.22))' : (isMilestone ? 'rgba(167,139,250,0.12)' : (isNext ? 'rgba(226,194,117,0.14)' : 'rgba(13,10,20,0.75)'))) + ';' +
                 'border:' + (isDone ? '1px solid #e2c275' : (isNext ? '1.5px dashed #ffe066' : (isMilestone ? '1px solid rgba(226,194,117,0.45)' : '1px solid rgba(255,255,255,0.07)'))) + ';' +
                 'color:' + (isDone ? '#ffe066' : (isMilestone ? '#ffe066' : (isNext ? '#e2c275' : '#64748b'))) + ';' +
@@ -325,7 +373,7 @@ document.addEventListener('DOMContentLoaded', () => {
         doorBtn.style.cssText = 'background:linear-gradient(135deg,rgba(108,92,231,0.18),rgba(15,11,28,0.95));border:1px solid ' + (isUnlocked ? '#ffe066' : 'rgba(167,139,250,0.35)') + ';border-radius:12px;padding:12px 14px;display:flex;justify-content:space-between;align-items:center;cursor:pointer;';
         const doorLeft = document.createElement('div');
         const doorT = document.createElement('div');
-        doorT.style.cssText = 'color:#ffe066;font-family:Philosopher,serif;font-size:13.5px;font-weight:bold;';
+                doorT.style.cssText = 'color:#ffe066;font-family:Philosopher,serif;font-size:13.5px;font-weight:bold;';
         doorT.textContent = '🔮 Тайная Комната';
         const doorSub = document.createElement('div');
         doorSub.style.cssText = 'color:#94a3b8;font-size:11px;margin-top:2px;';
@@ -337,8 +385,9 @@ document.addEventListener('DOMContentLoaded', () => {
         doorBtn.append(doorLeft, doorIcon);
         doorBtn.onclick = openSanctumView;
 
-        altarBox.append(head, rankRow, milestonesInfo, calGrid, checkinBtn, doorBtn);
+        altarBox.append(head, rankRow, milestonesInfo, calGrid, restoreWrap, checkinBtn, doorBtn);
     }
+
 
 
     function openSanctumView() {
@@ -607,38 +656,37 @@ document.addEventListener('DOMContentLoaded', () => {
     // Обработчик кнопки «▶ Смотреть (0/3)» Ежедневного Ритуала
     const ritualBtn = shopBlock.querySelector('#watch-ad-ritual-btn');
     if (ritualBtn) {
-        ritualBtn.addEventListener('click', () => {
-            window.GrimoireAds.showRewarded(async () => {
-                const userId = window.getGrimoireUserId();
-                ritualBtn.disabled = true;
-                ritualBtn.innerText = '⏳ Эфир...';
-                try {
-                    const res = await fetch('/api/v1/user/ad-reward', {
-                        method: 'POST',
-                        headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify({ user_id: userId })
-                    });
-                    const data = await res.json();
-                    const statusEl = shopBlock.querySelector('#ad-ritual-status');
-                    if (data.status === 'limit') {
-                        if (statusEl) statusEl.innerText = data.message;
-                        ritualBtn.innerText = '✅ Лимит (2/2 💎)';
-                        return;
-                    }
-                    if (data.rewarded) {
-                        if (statusEl) statusEl.innerHTML = '✨ <b>Ритуал завершён! Начислено +1 💎</b>';
-                        ritualBtn.innerText = '▶ Смотреть (0/3)';
-                        if (window.syncUserWallet) window.syncUserWallet();
-                    } else {
-                        if (statusEl) statusEl.innerText = `Прогресс: ${data.progress} из 3 роликов до +1 💎`;
-                        ritualBtn.innerText = `▶ Смотреть (${data.progress}/3)`;
-                    }
-                } catch (e) {}
-                ritualBtn.disabled = false;
-            });
+        ritualBtn.addEventListener('click', async () => {
+            const tgUser = window.Telegram?.WebApp?.initDataUnsafe?.user;
+            const userId = window.getGrimoireUserId();
+            ritualBtn.disabled = true;
+            ritualBtn.innerText = '⏳ Эфир...';
+
+            try {
+                const res = await fetch('/api/v1/user/ad-reward', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ user_id: userId })
+                });
+                const data = await res.json();
+                const statusEl = shopBlock.querySelector('#ad-ritual-status');
+                if (data.status === 'limit') {
+                    if (statusEl) statusEl.innerText = data.message;
+                    ritualBtn.innerText = '✅ Лимит (2/2 💎)';
+                    return;
+                }
+                if (data.rewarded) {
+                    if (statusEl) statusEl.innerHTML = '✨ <b>Ритуал завершён! Начислено +1 💎</b>';
+                    ritualBtn.innerText = '▶ Смотреть (0/3)';
+                    if (window.syncUserWallet) window.syncUserWallet();
+                } else {
+                    if (statusEl) statusEl.innerText = `Прогресс: ${data.progress} из 3 роликов до +1 💎`;
+                    ritualBtn.innerText = `▶ Смотреть (${data.progress}/3)`;
+                }
+            } catch (e) {}
+            ritualBtn.disabled = false;
         });
     }
-
 
 
 
