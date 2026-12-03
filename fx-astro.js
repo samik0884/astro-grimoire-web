@@ -677,4 +677,123 @@
         }
     }, { passive: true });
 })();
+// === Визуальный апгрейд Книги Перемен (Ицзин): 3D-подброс 3 монет + луч энергии в линию гексаграммы ===
+(function () {
+    var st = document.createElement('style');
+    st.textContent = [
+        '@keyframes ichingCoinToss1{0%{transform:translateY(0) rotateX(0) scale(1)}45%{transform:translateY(-38px) rotateX(540deg) rotateZ(-18deg) scale(1.22)}80%{transform:translateY(4px) rotateX(720deg) scale(0.95)}100%{transform:translateY(0) rotateX(720deg) scale(1)}}',
+        '@keyframes ichingCoinToss2{0%{transform:translateY(0) rotateX(0) scale(1)}50%{transform:translateY(-48px) rotateX(720deg) rotateZ(12deg) scale(1.26)}85%{transform:translateY(3px) rotateX(1080deg) scale(0.95)}100%{transform:translateY(0) rotateX(1080deg) scale(1)}}',
+        '@keyframes ichingCoinToss3{0%{transform:translateY(0) rotateX(0) scale(1)}40%{transform:translateY(-34px) rotateX(540deg) rotateZ(22deg) scale(1.2)}80%{transform:translateY(4px) rotateX(720deg) scale(0.95)}100%{transform:translateY(0) rotateX(720deg) scale(1)}}',
+        '.iching-toss-0{animation:ichingCoinToss1 0.62s cubic-bezier(0.22,1,0.36,1)}',
+        '.iching-toss-1{animation:ichingCoinToss2 0.68s cubic-bezier(0.22,1,0.36,1)}',
+        '.iching-toss-2{animation:ichingCoinToss3 0.60s cubic-bezier(0.22,1,0.36,1)}',
+        '@keyframes ichingLineIgnite{0%{box-shadow:0 0 24px #ffe066,0 0 40px #a78bfa;filter:brightness(1.8)}100%{box-shadow:0 0 8px rgba(226,194,117,0.35);filter:brightness(1)}}',
+        '.iching-line-flash{animation:ichingLineIgnite 0.75s ease-out}'
+    ].join('');
+    document.head.appendChild(st);
+
+    function shootQiToHexLine(startX, startY, targetLineEl, isFinal6th) {
+        if (localStorage.getItem('astro_fx_off') === '1') return;
+        var cv = document.createElement('canvas');
+        cv.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:100050';
+        cv.width = window.innerWidth; cv.height = window.innerHeight;
+        document.body.appendChild(cv);
+        var ctx = cv.getContext('2d');
+
+        var rect = targetLineEl ? targetLineEl.getBoundingClientRect() : { left: cv.width * 0.5, top: cv.height * 0.65, width: 0, height: 0 };
+        var endX = rect.left + rect.width * 0.5;
+        var endY = rect.top + rect.height * 0.5;
+
+        // Искры от подброшенных монет
+        var sparks = [];
+        for (var i = 0; i < 22; i++) {
+            var a = Math.random() * Math.PI * 2, s = 1.8 + Math.random() * 4.2;
+            sparks.push({ x: startX, y: startY - 35, vx: Math.cos(a) * s, vy: Math.sin(a) * s - 1, life: 32 });
+        }
+
+        var t = 0, trail = [], ignited = false;
+        function step() {
+            ctx.clearRect(0, 0, cv.width, cv.height);
+
+            sparks.forEach(function (sp) {
+                if (sp.life <= 0) return;
+                sp.x += sp.vx; sp.y += sp.vy; sp.vy += 0.14; sp.life--;
+                ctx.globalAlpha = sp.life / 32;
+                ctx.fillStyle = '#ffe066';
+                ctx.beginPath(); ctx.arc(sp.x, sp.y, 2.2, 0, Math.PI * 2); ctx.fill();
+            });
+
+            if (t <= 1) {
+                var px = startX + (endX - startX) * t;
+                var py = (startY - 25) + (endY - (startY - 25)) * t;
+                trail.push({ x: px, y: py });
+                if (trail.length > 10) trail.shift();
+
+                trail.forEach(function (pt, idx) {
+                    ctx.globalAlpha = (idx + 1) / trail.length;
+                    ctx.fillStyle = isFinal6th ? '#a78bfa' : '#ffe066';
+                    ctx.shadowBlur = 12; ctx.shadowColor = '#ffe066';
+                    ctx.beginPath(); ctx.arc(pt.x, pt.y, 2.5 + (idx / trail.length) * 3.5, 0, Math.PI * 2); ctx.fill();
+                });
+                t += 0.065;
+                requestAnimationFrame(step);
+            } else {
+                if (!ignited && targetLineEl) {
+                    ignited = true;
+                    targetLineEl.classList.remove('iching-line-flash');
+                    void targetLineEl.offsetWidth;
+                    targetLineEl.classList.add('iching-line-flash');
+                }
+                if (sparks.some(function (s) { return s.life > 0; })) requestAnimationFrame(step);
+                else cv.remove();
+            }
+        }
+        requestAnimationFrame(step);
+    }
+
+    document.addEventListener('pointerdown', function (e) {
+        if (localStorage.getItem('astro_fx_off') === '1') return;
+        var btn = e.target.closest('button');
+        if (!btn) return;
+        var txt = btn.textContent || '';
+        if (txt.indexOf('Бросить монеты') === -1) return;
+
+        var m = txt.match(/\[(\d+)\s*\/\s*6\]/);
+        var castIdx = m ? parseInt(m[1], 10) : 0; // 0..5
+
+        // 1. Подбрасываем 3 монеты над кнопкой с 3D-кувырком
+        var box = btn.parentElement;
+        if (box) {
+            var coins = Array.from(box.querySelectorAll('img, svg, [class*="coin"], [id*="coin"]')).filter(function (el) {
+                return el !== btn && !btn.contains(el) && el.offsetWidth >= 28 && el.offsetWidth <= 95;
+            });
+            if (coins.length < 3 && box.firstElementChild && box.firstElementChild !== btn) {
+                coins = Array.from(box.firstElementChild.children);
+            }
+            coins.slice(0, 3).forEach(function (c, idx) {
+                var cls = 'iching-toss-' + idx;
+                c.classList.remove(cls);
+                void c.offsetWidth;
+                c.classList.add(cls);
+            });
+        }
+
+        // 2. Ищем 6 слотов гексаграммы (строятся снизу вверх: слот 5 -> слот 0)
+        var hexSlots = Array.from(document.querySelectorAll('[id*="iching"] div, [class*="hex"] div, [class*="iching"] div')).filter(function (el) {
+            return el.offsetWidth > 160 && el.offsetHeight >= 18 && el.offsetHeight <= 46 && el.parentElement && el.parentElement.children.length === 6;
+        });
+        var targetSlot = hexSlots.length === 6 ? hexSlots[Math.max(0, 5 - castIdx)] : null;
+
+        var bRect = btn.getBoundingClientRect();
+        shootQiToHexLine(bRect.left + bRect.width * 0.5, bRect.top, targetSlot, castIdx === 5);
+
+        // 3. На 6-м броске даём мягкий звёздный салют пробуждения гексаграммы
+        if (castIdx === 5 && typeof window.launchAstroStarburst === 'function') {
+            setTimeout(function () {
+                window.launchAstroStarburst(window.innerWidth * 0.5, bRect.bottom + 90);
+            }, 420);
+        }
+        try { window.Telegram?.WebApp?.HapticFeedback?.impactOccurred('medium'); } catch (err) {}
+    }, { passive: true });
+})();
 
