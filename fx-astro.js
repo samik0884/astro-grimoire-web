@@ -516,3 +516,79 @@
         lastSheetOpen = isOpen;
     }, 300);
 })();
+// === Визуальный апгрейд для Песочной Книги Рамли (живой песок, разлёт песчинок и подсветка Матерей) ===
+(function () {
+    var st = document.createElement('style');
+    st.textContent = [
+        '@keyframes ramliSandPulse{0%,100%{box-shadow:inset 0 0 24px rgba(226,194,117,0.12),0 0 12px rgba(226,194,117,0.1)}50%{box-shadow:inset 0 0 38px rgba(255,224,102,0.22),0 0 20px rgba(226,194,117,0.2)}}',
+        '.ramli-sand-tray{background:radial-gradient(ellipse at center,rgba(68,48,20,0.55) 0%,rgba(18,14,28,0.92) 75%)!important;border:1px solid rgba(226,194,117,0.42)!important;animation:ramliSandPulse 4s ease-in-out infinite!important;position:relative!important;overflow:hidden!important}',
+        '.ramli-mother-active{border-color:#ffe066!important;box-shadow:0 0 18px rgba(255,224,102,0.32),inset 0 0 14px rgba(226,194,117,0.18)!important;transition:all 0.25s ease!important}',
+        '@keyframes ramliDotPop{0%{transform:scale(0.3);filter:brightness(2)}70%{transform:scale(1.35)}100%{transform:scale(1);filter:brightness(1)}}',
+        '.ramli-dot-glow{animation:ramliDotPop 0.35s ease-out;box-shadow:0 0 8px #ffe066!important}'
+    ].join('');
+    document.head.appendChild(st);
+
+    function spawnSandBurst(x, y, count) {
+        if (localStorage.getItem('astro_fx_off') === '1') return;
+        for (var i = 0; i < (count || 18); i++) {
+            var grain = document.createElement('div');
+            var ang = Math.random() * Math.PI * 2;
+            var dist = 25 + Math.random() * 65;
+            var sz = 2 + Math.random() * 2.5;
+            grain.style.cssText = 'position:fixed;left:' + x + 'px;top:' + y + 'px;width:' + sz + 'px;height:' + sz + 'px;border-radius:50%;background:' + (i % 3 === 0 ? '#ffe066' : '#d4a359') + ';box-shadow:0 0 6px #ffe066;pointer-events:none;z-index:100035;transition:transform 0.55s cubic-bezier(0.16,1,0.3,1),opacity 0.55s ease-out';
+            document.body.appendChild(grain);
+            (function (g, dx, dy) {
+                requestAnimationFrame(function () {
+                    g.style.transform = 'translate(' + dx.toFixed(1) + 'px,' + dy.toFixed(1) + 'px) scale(0.3)';
+                    g.style.opacity = '0';
+                });
+                setTimeout(function () { g.remove(); }, 580);
+            })(grain, Math.cos(ang) * dist, Math.sin(ang) * dist - 10);
+        }
+    }
+
+    // Оформляем песочницу и подсвечиваем текущую «Мать» (I–IV) по счётчику кликов
+    setInterval(function () {
+        if (localStorage.getItem('astro_fx_off') === '1') return;
+        var sandBtn = Array.from(document.querySelectorAll('button')).find(function (b) {
+            return (b.textContent || '').indexOf('Коснуться песка') !== -1 && b.offsetParent !== null;
+        });
+        if (!sandBtn) return;
+
+        var tray = sandBtn.parentElement;
+        if (tray && !tray.classList.contains('ramli-sand-tray')) {
+            tray.classList.add('ramli-sand-tray');
+        }
+
+        // Определяем номер текущей «Матери» по тексту [X / 16]
+        var m = (sandBtn.textContent || '').match(/\[(\d+)\s*\/\s*16\]/);
+        var clicks = m ? parseInt(m[1], 10) : 0;
+        var activeMotherIdx = clicks < 16 ? Math.floor(clicks / 4) : -1;
+
+        var motherCards = Array.from(document.querySelectorAll('div')).filter(function (el) {
+            var t = (el.textContent || '').trim();
+            return /^МАТЬ\s+(I|II|III|IV)\b/.test(t) && el.offsetHeight > 50 && el.offsetHeight < 180;
+        });
+
+        motherCards.forEach(function (card, idx) {
+            card.classList.toggle('ramli-mother-active', idx === activeMotherIdx);
+        });
+    }, 300);
+
+    // Разлёт песчинок при клике на «Коснуться песка» и вихрь при «Расшифровать Свиток Песков»
+    document.addEventListener('pointerdown', function (e) {
+        if (localStorage.getItem('astro_fx_off') === '1') return;
+        var btn = e.target.closest('button');
+        if (!btn) return;
+        var txt = btn.textContent || '';
+        if (txt.indexOf('Коснуться песка') !== -1) {
+            spawnSandBurst(e.clientX, e.clientY, 20);
+            try { window.Telegram?.WebApp?.HapticFeedback?.impactOccurred('light'); } catch (err) {}
+        } else if (txt.indexOf('Расшифровать Свиток Песков') !== -1) {
+            spawnSandBurst(e.clientX, e.clientY, 38);
+            if (typeof window.launchAstroStarburst === 'function') {
+                window.launchAstroStarburst(e.clientX, e.clientY);
+            }
+        }
+    }, { passive: true });
+})();
