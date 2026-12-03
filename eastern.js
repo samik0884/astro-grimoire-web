@@ -44,12 +44,15 @@
             }
 
             // Снимаем маску скрытия и плавно разворачиваем форму Ба Цзы под сеткой
-            transformerBox.classList.remove('hidden');
-            
-
+            card.style.transform = 'scale(0.95) translateY(2px)';
             if (window.Telegram?.WebApp?.HapticFeedback) {
                 window.Telegram.WebApp.HapticFeedback.impactOccurred('light');
             }
+            setTimeout(() => {
+                card.style.transform = '';
+                transformerBox.classList.remove('hidden');
+            }, 420);
+
             
         }, true); // 🔥 КЛЮЧЕВОЙ ПАРАМЕТР TRUE! Теперь восточный код перехватывает клики РАНЬШЕ западного!
 
