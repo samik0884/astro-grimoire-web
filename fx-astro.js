@@ -258,3 +258,139 @@
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initAstroSky);
     else initAstroSky();
 })();
+// === Графический пакет v2 для «Книги Теней и Звёзд» (5 независимых модулей) ===
+(function () {
+    function isOff() {
+        return localStorage.getItem('astro_fx_off') === '1';
+    }
+
+    // Общие CSS-стили для фишек 2, 3, 4 и 5
+    var st = document.createElement('style');
+    st.textContent = [
+        // [ФИШКА 2] Плавное проявление чернил внутри открытого свитка
+        '@keyframes astroInkReveal{0%{opacity:0;filter:blur(4px);transform:translateY(6px)}100%{opacity:1;filter:blur(0);transform:translateY(0)}}',
+        'body:not([data-astro-fx="off"]) #magic-bottom-sheet.active #sheet-text{animation:astroInkReveal 0.65s ease-out}',
+
+        // [ФИШКА 3] Тёплое «дыхание свечи» по рамке древнего свитка
+        '@keyframes astroCandleGlow{0%,100%{box-shadow:0 25px 60px rgba(0,0,0,0.95),inset 0 0 24px rgba(226,194,117,0.14)}50%{box-shadow:0 25px 60px rgba(0,0,0,0.95),0 0 26px rgba(226,194,117,0.28),inset 0 0 38px rgba(255,224,102,0.24)}}',
+        'body:not([data-astro-fx="off"]) #magic-bottom-sheet.active .ancient-scroll-body{animation:astroCandleGlow 5.5s ease-in-out infinite}',
+
+        // [ФИШКА 4] Золотая волна-кольцо при нажатии на кнопки
+        '@keyframes astroRippleWave{0%{transform:translate(-50%,-50%) scale(0.2);opacity:0.75}100%{transform:translate(-50%,-50%) scale(2.8);opacity:0}}',
+        '.astro-ripple-ring{position:fixed;width:44px;height:44px;border-radius:50%;border:2px solid #ffe066;box-shadow:0 0 12px rgba(255,224,102,0.6);pointer-events:none;z-index:100025;animation:astroRippleWave 0.6s ease-out forwards}',
+
+        // [ФИШКА 5] Светящаяся золотая печать на активной вкладке нижнего меню
+        'body:not([data-astro-fx="off"]) .bottom-nav .nav-btn.active{position:relative!important}',
+        'body:not([data-astro-fx="off"]) .bottom-nav .nav-btn.active::before{content:"";position:absolute;top:-1px;left:22%;right:22%;height:2.5px;border-radius:0 0 4px 4px;background:linear-gradient(90deg,transparent,#ffe066,transparent);box-shadow:0 2px 10px rgba(255,224,102,0.85)}',
+        'body[data-astro-fx="off"] #astroMoonPhaseBadge{display:none!important}'
+    ].join('');
+    document.head.appendChild(st);
+
+    // [ФИШКА 1] Живая фаза Луны на сегодня в верхней шапке (#global-status-bar)
+    function getMoonPhaseInfo() {
+        var synodic = 29.53058867;
+        var knownNewMoon = Date.UTC(2000, 0, 6, 18, 14, 0);
+        var days = (Date.now() - knownNewMoon) / 86400000;
+        var age = ((days % synodic) + synodic) % synodic;
+        var idx = Math.floor((age / synodic) * 8) % 8;
+        var phases = [
+            { ico: '🌑', name: 'Новолуние', tip: 'Время загадывать намерения и закладывать новые циклы.' },
+            { ico: '🌒', name: 'Растущий серп', tip: 'Энергия прибывает — хороший момент для первых шагов.' },
+            { ico: '🌓', name: 'Первая четверть', tip: 'Время решительных действий и преодоления сомнений.' },
+            { ico: '🌔', name: 'Растущая Луна', tip: 'Сила накапливается — усиливайте начатые проекты.' },
+            { ico: '🌕', name: 'Полнолуние', tip: 'Пик лунной энергии, интуиции и ясности знаков.' },
+            { ico: '🌖', name: 'Убывающая Луна', tip: 'Время подводить итоги и делиться мудростью.' },
+            { ico: '🌗', name: 'Последняя четверть', tip: 'Пора отпустить лишнее и завершить старые дела.' },
+            { ico: '🌘', name: 'Бальзамическая Луна', tip: 'Тишина перед новым циклом — время отдыха и созерцания.' }
+        ];
+        var p = phases[idx];
+        p.dayNum = Math.floor(age) + 1;
+        return p;
+    }
+
+    function mountMoonBadge() {
+        var bar = document.getElementById('global-status-bar');
+        if (!bar || document.getElementById('astroMoonPhaseBadge')) return;
+
+        var el = document.createElement('span');
+        el.id = 'astroMoonPhaseBadge';
+        el.style.cssText = 'margin-right:auto;background:rgba(167,139,250,0.12);border:1px solid rgba(167,139,250,0.32);color:#e9d5ff;font-size:11.5px;padding:4px 10px;border-radius:20px;display:inline-flex;align-items:center;gap:5px;cursor:pointer';
+        el.innerHTML = '<span>🌙</span><span>Луна...</span>';
+        bar.insertBefore(el, bar.firstChild);
+
+        var prof = JSON.parse(localStorage.getItem('astro_user_profile') || localStorage.getItem('grimoire_user_profile') || '{}');
+        var now = new Date();
+        var todayStr = now.toISOString().split('T')[0];
+        var cacheKey = 'astro_exact_lunar_' + todayStr;
+
+        function applyLunarText(rawHtml) {
+            var plain = rawHtml.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+            var mDay = plain.match(/(\d{1,2})\s*(?:-?[йм]?\s*)?лунн(?:ый|ого)\s*д(?:ень|ня)/i);
+            var dayLabel = mDay ? (mDay[1] + ' л.д.') : 'Лунный день';
+            var ico = '🌔';
+            if (/новолун/i.test(plain)) ico = '🌑';
+            else if (/полнолун/i.test(plain)) ico = '🌕';
+            else if (/убывающ/i.test(plain)) ico = '🌖';
+            else if (/растущ/i.test(plain)) ico = '🌒';
+
+            el.innerHTML = '<span>' + ico + '</span><span>' + dayLabel + '</span>';
+            el.onclick = function (e) {
+                e.stopPropagation();
+                var overlay = document.getElementById('magic-bottom-sheet');
+                var titleEl = document.getElementById('sheet-title');
+                var textEl = document.getElementById('sheet-text');
+                if (overlay && titleEl && textEl) {
+                    titleEl.innerHTML = '<span style="color:#a78bfa;font-size:14px;font-weight:bold;text-transform:uppercase;">✦ Сакральный Манускрипт Луны ✦</span>';
+                    textEl.innerHTML = '<div style="padding:10px;font-size:15px;line-height:1.6;">' + rawHtml + '</div>';
+                    overlay.classList.add('active');
+                }
+            };
+        }
+
+        var cached = sessionStorage.getItem(cacheKey);
+        if (cached) {
+            applyLunarText(cached);
+            return;
+        }
+
+        fetch('/api/v1/horoscope', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                sign: 'aries',
+                period: 'lunar_day',
+                gender: prof.gender || 'woman',
+                date: todayStr,
+                client_time: String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0'),
+                tz_offset: -now.getTimezoneOffset() / 60,
+                lat: parseFloat(prof.lat) || 55.7558,
+                lon: parseFloat(prof.lon) || 37.6173
+            })
+        })
+        .then(function (r) { return r.json(); })
+        .then(function (res) {
+            var html = (res && res.data && res.data.forecast) || (res && res.forecast) || '';
+            if (html) {
+                sessionStorage.setItem(cacheKey, html);
+                applyLunarText(html);
+            }
+        })
+        .catch(function () {});
+    }
+
+
+    // [ФИШКА 4] Запуск золотой волны-кольца при клике на золотые кнопки и плитки
+    document.addEventListener('pointerdown', function (e) {
+        if (isOff()) return;
+        var btn = e.target.closest('.main-gold-btn, .sub-tab-btn, .zodiac-card, .packet-btn-card, [data-prof-tab]');
+        if (!btn) return;
+        var ring = document.createElement('div');
+        ring.className = 'astro-ripple-ring';
+        ring.style.left = e.clientX + 'px';
+        ring.style.top = e.clientY + 'px';
+        document.body.appendChild(ring);
+        setTimeout(function () { ring.remove(); }, 620);
+    }, { passive: true });
+
+    setInterval(mountMoonBadge, 900);
+})();
