@@ -937,3 +937,39 @@
 
     }, { passive: true });
 })();
+// === Кастомные мистические уведомления (Свиток-модалка с кнопкой закрытия вместо стандартных alert) ===
+(function () {
+    var st = document.createElement('style');
+    st.textContent = [
+        '@keyframes astroScrollToastIn{0%{opacity:0;transform:translate(-50%,-18px) scale(0.92)}100%{opacity:1;transform:translate(-50%,0) scale(1)}}',
+        '@keyframes astroScrollToastOut{0%{opacity:1;transform:translate(-50%,0) scale(1)}100%{opacity:0;transform:translate(-50%,-14px) scale(0.95)}}',
+        '.astro-magic-toast{position:fixed;top:64px;left:50%;transform:translateX(-50%);width:min(88vw,360px);padding:16px 18px 14px 18px;border-radius:16px;background:linear-gradient(155deg,rgba(26,20,44,0.98),rgba(12,9,22,0.99));border:1px solid #e2c275;box-shadow:0 16px 40px rgba(0,0,0,0.9),0 0 22px rgba(226,194,117,0.32),inset 0 0 16px rgba(167,139,250,0.18);color:#f3e8ff;font-size:13.5px;line-height:1.5;text-align:center;z-index:100080;backdrop-filter:blur(12px);animation:astroScrollToastIn 0.3s cubic-bezier(0.22,1,0.36,1) forwards}',
+        '.astro-magic-toast-head{color:#ffe066;font-family:"Philosopher",serif;font-size:12px;letter-spacing:1px;text-transform:uppercase;margin-bottom:8px;display:block}',
+        '.astro-magic-toast-btn{margin-top:12px;padding:8px 22px;border-radius:10px;border:1px solid #e2c275;background:linear-gradient(135deg,rgba(226,194,117,0.22),rgba(167,139,250,0.16));color:#ffe066;font-family:"Philosopher",serif;font-weight:bold;font-size:13px;cursor:pointer;display:inline-block}'
+    ].join('');
+    document.head.appendChild(st);
+
+    window.showAstroToast = function (msg) {
+        var old = document.querySelector('.astro-magic-toast');
+        if (old) old.remove();
+
+        var el = document.createElement('div');
+        el.className = 'astro-magic-toast';
+        var cleanMsg = String(msg || '').replace(/\n/g, '<br>');
+        el.innerHTML = '<span class="astro-magic-toast-head">✦ Знамение Гримуара ✦</span>' +
+            '<div>' + cleanMsg + '</div>' +
+            '<button type="button" class="astro-magic-toast-btn">✦ Принять</button>';
+        document.body.appendChild(el);
+
+        try { window.Telegram?.WebApp?.HapticFeedback?.notificationOccurred('success'); } catch (e) {}
+
+        el.querySelector('.astro-magic-toast-btn').onclick = function () {
+            el.style.animation = 'astroScrollToastOut 0.22s ease forwards';
+            setTimeout(function () { el.remove(); }, 230);
+        };
+    };
+
+    window.alert = function (msg) {
+        window.showAstroToast(msg);
+    };
+})();
