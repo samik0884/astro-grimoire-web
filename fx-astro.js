@@ -447,3 +447,72 @@
         });
     }, 900);
 })();
+// === Плавный автоскролл открытого свитка (#sheet-text) до первого касания пользователя ===
+(function () {
+    var scrollRaf = null;
+    var userTouched = false;
+    var lastSheetOpen = false;
+
+    function stopAutoScroll() {
+        userTouched = true;
+        if (scrollRaf) {
+            cancelAnimationFrame(scrollRaf);
+            scrollRaf = null;
+        }
+    }
+
+    function startAutoScroll(el) {
+        if (localStorage.getItem('astro_fx_off') === '1') return;
+        userTouched = false;
+        el.scrollTop = 0;
+
+        setTimeout(function () {
+            if (userTouched) return;
+            var acc = 0;
+            function step() {
+                if (userTouched || !document.getElementById('magic-bottom-sheet')?.classList.contains('active')) {
+                    scrollRaf = null;
+                    return;
+                }
+                // Если дошли до конца свитка — останавливаемся
+                if (el.scrollTop + el.clientHeight >= el.scrollHeight - 2) {
+                    scrollRaf = null;
+                    return;
+                }
+                // Скорость ~28 пикселей в секунду (комфортно для чтения)
+                acc += 0.45;
+                if (acc >= 1) {
+                    var px = Math.floor(acc);
+                    el.scrollTop += px;
+                    acc -= px;
+                }
+                scrollRaf = requestAnimationFrame(step);
+            }
+            scrollRaf = requestAnimationFrame(step);
+        }, 1600);
+    }
+
+    // Останавливаем при любом касании пальцем, колесе мыши или перетаскивании скроллбара
+    document.addEventListener('DOMContentLoaded', function () {
+        var textBox = document.getElementById('sheet-text');
+        if (!textBox) return;
+        ['touchstart', 'wheel', 'pointerdown', 'mousedown'].forEach(function (evt) {
+            textBox.addEventListener(evt, stopAutoScroll, { passive: true });
+        });
+    });
+
+    // Отслеживаем момент открытия манускрипта (#magic-bottom-sheet.active)
+    setInterval(function () {
+        var sheet = document.getElementById('magic-bottom-sheet');
+        var textBox = document.getElementById('sheet-text');
+        if (!sheet || !textBox) return;
+
+        var isOpen = sheet.classList.contains('active');
+        if (isOpen && !lastSheetOpen) {
+            startAutoScroll(textBox);
+        } else if (!isOpen && lastSheetOpen) {
+            stopAutoScroll();
+        }
+        lastSheetOpen = isOpen;
+    }, 300);
+})();
