@@ -3,18 +3,18 @@
         return localStorage.getItem('astro_fx_off') === '1';
     }
 
-    // 1. CSS: Лунно-золотой Shimmer-блик на карточках, живой кристалл и уважение к шрифтам свитков
+        // 1. CSS: Мягкое лавандовое свечение под карточками в покое + золотая вспышка при касании
     var st = document.createElement('style');
     st.textContent = [
         '@keyframes astroGemPulse{0%,100%{transform:scale(1) rotate(0deg);filter:drop-shadow(0 0 4px #38BDF8)}50%{transform:scale(1.22) rotate(14deg);filter:drop-shadow(0 0 10px #ffe066)}}',
         '.astro-gem-spin{display:inline-block;animation:astroGemPulse 3s ease-in-out infinite}',
-        '@keyframes astroCardShimmer{0%{left:-80%}32%,100%{left:140%}}',
-        'body:not([data-astro-fx="off"]) .astro-fx-tile{position:relative!important;overflow:hidden!important;transition:transform 0.16s ease-out,box-shadow 0.2s ease!important}',
-        'body:not([data-astro-fx="off"]) .astro-fx-tile::after{content:"";position:absolute;top:0;left:-80%;width:52%;height:100%;background:linear-gradient(115deg,transparent,rgba(255,224,102,0.15),rgba(167,139,250,0.14),transparent);transform:skewX(-20deg);pointer-events:none;animation:astroCardShimmer 5.2s ease-in-out infinite}',
+        'body:not([data-astro-fx="off"]) .astro-fx-tile{position:relative!important;overflow:hidden!important;box-shadow:0 6px 18px rgba(108,92,231,0.22),inset 0 1px 0 rgba(167,139,250,0.18)!important;transition:transform 0.16s ease-out,box-shadow 0.22s ease,border-color 0.22s ease!important}',
+        'body:not([data-astro-fx="off"]) .astro-fx-tile:hover,body:not([data-astro-fx="off"]) .astro-fx-tile:active{border-color:rgba(255,224,102,0.8)!important;box-shadow:0 8px 28px rgba(255,224,102,0.42),0 0 16px rgba(226,194,117,0.35),inset 0 1px 0 rgba(255,255,255,0.35)!important}',
         'body[data-astro-fx="off"] #astroSkyCanvas{display:none!important}',
-        'body[data-astro-fx="off"] .astro-fx-tile{transform:none!important}'
+        'body[data-astro-fx="off"] .astro-fx-tile{transform:none!important;box-shadow:none!important}'
     ].join('');
     document.head.appendChild(st);
+
 
     // 2. Звёздный салют (Starburst) при открытии Книги и свитков (Canvas 60 FPS)
     window.launchAstroStarburst = function (cx, cy) {
@@ -235,21 +235,26 @@
     }
 
     // 6. 3D-наклон и световой блик при касании карточек + звёздный салют при открытии Книги/расчётов
-    function tiltTile(e) {
+        function tiltTile(e) {
         if (isAstroFxOff()) return;
         var card = e.target.closest('.astro-fx-tile');
         if (!card) return;
         var rect = card.getBoundingClientRect();
         var px = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
         var py = Math.max(0, Math.min(1, (e.clientY - rect.top) / rect.height));
-        var rotY = ((px - 0.5) * 14).toFixed(1);
-        var rotX = ((0.5 - py) * 14).toFixed(1);
+        var rotY = ((px - 0.5) * 12).toFixed(1);
+        var rotX = ((0.5 - py) * 12).toFixed(1);
         card.style.transform = 'perspective(550px) rotateX(' + rotX + 'deg) rotateY(' + rotY + 'deg) scale(1.015)';
+        card.style.backgroundImage = 'radial-gradient(circle at ' + (px * 100).toFixed(0) + '% ' + (py * 100).toFixed(0) + '%, rgba(255,224,102,0.16), transparent 65%)';
     }
     function resetTile(e) {
         var card = e.target.closest('.astro-fx-tile');
-        if (card) card.style.transform = '';
+        if (card) {
+            card.style.transform = '';
+            card.style.backgroundImage = '';
+        }
     }
+
 
     document.addEventListener('pointerdown', tiltTile, { passive: true });
     document.addEventListener('pointermove', tiltTile, { passive: true });
