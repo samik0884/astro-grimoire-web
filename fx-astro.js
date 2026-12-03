@@ -16,7 +16,7 @@
     document.head.appendChild(st);
 
 
-    // 2. Звёздный салют (Starburst) при открытии Книги и свитков (Canvas 60 FPS)
+        // 2. Деликатное, еле заметное облачко звёздной пыли вместо громкого салюта
     window.launchAstroStarburst = function (cx, cy) {
         if (isAstroFxOff()) return;
         var cv = document.createElement('canvas');
@@ -28,18 +28,18 @@
         var ctx = cv.getContext('2d');
         var ox = cx || cv.width * 0.5;
         var oy = cy || cv.height * 0.45;
-        var colors = ['#ffe066', '#e2c275', '#a78bfa', '#38bdf8', '#ffffff'];
+        var colors = ['#ffe066', '#a78bfa', '#e2c275'];
         var parts = [];
-        for (var i = 0; i < 85; i++) {
-            var ang = Math.random() * Math.PI * 2;
-            var spd = 2.2 + Math.random() * 6.8;
+        for (var i = 0; i < 18; i++) {
             parts.push({
-                x: ox, y: oy,
-                vx: Math.cos(ang) * spd,
-                vy: Math.sin(ang) * spd - 1.5,
+                x: ox + (Math.random() - 0.5) * 46,
+                y: oy + (Math.random() - 0.5) * 32,
+                vx: (Math.random() - 0.5) * 0.7,
+                vy: -0.4 - Math.random() * 0.8,
                 c: colors[i % colors.length],
-                r: 1.8 + Math.random() * 3.2,
-                life: 65 + Math.random() * 25
+                r: 1.1 + Math.random() * 1.1,
+                life: 45 + Math.random() * 20,
+                maxLife: 65
             });
         }
         function tick() {
@@ -48,12 +48,12 @@
             parts.forEach(function (p) {
                 if (p.life <= 0) return;
                 alive = true;
-                p.x += p.vx; p.y += p.vy; p.vy += 0.12; p.life--;
+                p.x += p.vx;
+                p.y += p.vy;
+                p.life--;
                 ctx.save();
-                ctx.globalAlpha = Math.max(0, p.life / 80);
+                ctx.globalAlpha = Math.max(0, (p.life / p.maxLife) * 0.45);
                 ctx.fillStyle = p.c;
-                ctx.shadowBlur = 8;
-                ctx.shadowColor = p.c;
                 ctx.beginPath();
                 ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
                 ctx.fill();
@@ -64,6 +64,7 @@
         }
         requestAnimationFrame(tick);
     };
+
 
     // 3. Фонтан сияющих кристаллов при пополнении 💎 (Canvas 60 FPS)
     window.launchGemFountain = function () {
