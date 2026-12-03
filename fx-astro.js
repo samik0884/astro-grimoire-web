@@ -394,3 +394,56 @@
 
     setInterval(mountMoonBadge, 900);
 })();
+// === Визуальный пакет v3: вращение колец обложки, золотой шлейф, блик рамки свитка и живой огонёк Алтаря ===
+(function () {
+    function isOff() {
+        return localStorage.getItem('astro_fx_off') === '1';
+    }
+
+    // 1. CSS: Гипнотическое вращение колец на обложке + отблеск рамки свитка + мерцание свечи на кнопке Алтаря
+    var st = document.createElement('style');
+    st.textContent = [
+        '@keyframes astroWheelRotate{0%{transform:rotate(0deg)}100%{transform:rotate(360deg)}}',
+        'body:not([data-astro-fx="off"]) #cover-transit-svg svg{animation:astroWheelRotate 95s linear infinite;transform-origin:center center}',
+
+        '@keyframes astroScrollRimShine{0%,100%{border-color:#e2c275}50%{border-color:#fff3b0}}',
+        'body:not([data-astro-fx="off"]) #magic-bottom-sheet.active .ancient-scroll-body{animation:astroScrollRimShine 4s ease-in-out infinite}',
+
+        '@keyframes astroAltarFlame{0%,100%{box-shadow:0 0 8px rgba(226,194,117,0.35);transform:scale(1)}50%{box-shadow:0 0 20px rgba(255,224,102,0.75);transform:scale(1.012)}}',
+        'body:not([data-astro-fx="off"]) .astro-altar-flame-btn{animation:astroAltarFlame 2.4s ease-in-out infinite}'
+    ].join('');
+    document.head.appendChild(st);
+
+    // 2. Золотая пыльца за пальцем на обложке Книги и в разделе Оракул
+    var lastDustTs = 0;
+    document.addEventListener('pointermove', function (e) {
+        if (isOff()) return;
+        var now = Date.now();
+        if (now - lastDustTs < 45) return;
+        var inZone = e.target.closest('#book-cover, #screen-oracle');
+        if (!inZone) return;
+        lastDustTs = now;
+
+        var dot = document.createElement('div');
+        dot.style.cssText = 'position:fixed;left:' + e.clientX + 'px;top:' + e.clientY + 'px;width:4px;height:4px;border-radius:50%;background:#ffe066;box-shadow:0 0 8px #e2c275;pointer-events:none;z-index:100030;transition:transform 0.65s ease-out,opacity 0.65s ease-out';
+        document.body.appendChild(dot);
+        requestAnimationFrame(function () {
+            dot.style.transform = 'translate(' + ((Math.random() - 0.5) * 18) + 'px,' + (-12 - Math.random() * 14) + 'px) scale(0.2)';
+            dot.style.opacity = '0';
+        });
+        setTimeout(function () { dot.remove(); }, 680);
+    }, { passive: true });
+
+    // 3. Подсветка кнопки «Зажечь огонь дня» живым пламенем свечи
+    setInterval(function () {
+        var altar = document.getElementById('order-altar-widget');
+        if (!altar) return;
+        altar.querySelectorAll('button').forEach(function (b) {
+            if ((b.textContent || '').indexOf('Зажечь огонь') !== -1) {
+                b.classList.add('astro-altar-flame-btn');
+            } else {
+                b.classList.remove('astro-altar-flame-btn');
+            }
+        });
+    }, 900);
+})();
