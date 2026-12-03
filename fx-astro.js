@@ -131,7 +131,7 @@
         window.addEventListener('resize', resize);
 
         var stars = [];
-        for (var i = 0; i < 45; i++) {
+        for (var i = 0; i < 90; i++) {
             stars.push({
                 x: Math.random() * cv.width,
                 y: Math.random() * cv.height,
@@ -155,7 +155,7 @@
                     ctx.fill();
                 });
 
-                if (!meteor && Math.random() < 0.004) {
+                if (!meteor && Math.random() < 0.015) {
                     meteor = {
                         x: Math.random() * cv.width * 0.75,
                         y: Math.random() * cv.height * 0.35,
