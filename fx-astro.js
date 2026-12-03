@@ -972,4 +972,12 @@
     window.alert = function (msg) {
         window.showAstroToast(msg);
     };
+
+    if (window.Telegram && window.Telegram.WebApp) {
+        window.Telegram.WebApp.showAlert = function (msg, cb) {
+            window.showAstroToast(msg);
+            if (typeof cb === 'function') setTimeout(cb, 250);
+        };
+    }
+
 })();
