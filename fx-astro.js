@@ -8,7 +8,7 @@
     st.textContent = [
         '@keyframes astroGemPulse{0%,100%{transform:scale(1) rotate(0deg);filter:drop-shadow(0 0 4px #38BDF8)}50%{transform:scale(1.22) rotate(14deg);filter:drop-shadow(0 0 10px #ffe066)}}',
         '.astro-gem-spin{display:inline-block;animation:astroGemPulse 3s ease-in-out infinite}',
-        'body:not([data-astro-fx="off"]) .astro-fx-tile{position:relative!important;overflow:hidden!important;box-shadow:0 6px 18px rgba(108,92,231,0.22),inset 0 1px 0 rgba(167,139,250,0.18)!important;transition:transform 0.16s ease-out,box-shadow 0.22s ease,border-color 0.22s ease!important}',
+        'body:not([data-astro-fx="off"]) .astro-fx-tile{position:relative!important;overflow:hidden!important;box-shadow:0 3px 8px rgba(0,0,0,0.45),inset 0 0 16px rgba(139,92,246,0.16)!important;transition:box-shadow 0.22s ease,border-color 0.22s ease!important}',
         'body:not([data-astro-fx="off"]) .astro-fx-tile:hover,body:not([data-astro-fx="off"]) .astro-fx-tile:active{border-color:rgba(255,224,102,0.8)!important;box-shadow:0 8px 28px rgba(255,224,102,0.42),0 0 16px rgba(226,194,117,0.35),inset 0 1px 0 rgba(255,255,255,0.35)!important}',
         'body[data-astro-fx="off"] #astroSkyCanvas{display:none!important}',
         'body[data-astro-fx="off"] .astro-fx-tile{transform:none!important;box-shadow:none!important}'
