@@ -235,7 +235,7 @@
     }
 
     // 6. 3D-наклон и световой блик при касании карточек + звёздный салют при открытии Книги/расчётов
-        function tiltTile(e) {
+            function tiltTile(e) {
         if (isAstroFxOff()) return;
         var card = e.target.closest('.astro-fx-tile');
         if (!card) return;
@@ -254,7 +254,6 @@
             card.style.backgroundImage = '';
         }
     }
-
 
     document.addEventListener('pointerdown', tiltTile, { passive: true });
     document.addEventListener('pointermove', tiltTile, { passive: true });
