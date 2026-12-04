@@ -353,7 +353,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     const trafficItems = [
                         { icon: '📱', label: 'Техника', ok: !merc.retro, warn: merc.shadow },
                         { icon: '📄', label: 'Сделки', ok: !merc.retro && !ven.retro, warn: merc.shadow || ven.shadow },
-                        { icon: '💍', label: 'Имидж/Любовь', ok: !ven.retro, warn: ven.shadow },
+                        { icon: '💍', label: 'Любовь', ok: !ven.retro, warn: ven.shadow },
                         { icon: '🚀', label: 'Старт дел', ok: !mars.retro && !merc.retro, warn: mars.shadow }
                     ];
 
@@ -384,7 +384,8 @@ document.addEventListener('DOMContentLoaded', () => {
                         const col = p.retro ? '#f59e0b' : (p.shadow ? '#eab308' : '#10b981');
                         const stateTxt = p.retro
                             ? `Ретро • до ${fmtRu(p.next_turn)}`
-                            : (p.shadow ? `Тень петли • разворот ${fmtRu(p.next_turn)}` : `Директ • до ${fmtRu(p.next_turn)}`);
+                            : (p.shadow ? `Тень петли${p.next_turn ? ' • разворот ' + fmtRu(p.next_turn) : ''}` : `Директ${p.next_turn ? ' • до ' + fmtRu(p.next_turn) : ''}`);
+
                         const advObj = RETRO_ADVICES[p.name] || {};
                         const advTxt = p.retro ? advObj.retro : (p.shadow ? advObj.shadow : advObj.direct);
 
