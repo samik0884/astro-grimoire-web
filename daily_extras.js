@@ -348,14 +348,17 @@ document.addEventListener('DOMContentLoaded', () => {
                     const merc = plist.find(x => x.name === 'Меркурий') || plist[0];
                     const ven = plist.find(x => x.name === 'Венера') || plist[1];
                     const mars = plist.find(x => x.name === 'Марс') || plist[2];
+                    const jup = plist.find(x => x.name === 'Юпитер') || plist[3];
+                    const sat = plist.find(x => x.name === 'Сатурн') || plist[4];
 
-                    // 4 практических светофора дел на выбранную дату
+                    // 4 практических светофора дел с учётом всех 5 планет и теневых петель
                     const trafficItems = [
                         { icon: '📱', label: 'Техника', ok: !merc.retro, warn: merc.shadow },
-                        { icon: '📄', label: 'Сделки', ok: !merc.retro && !ven.retro, warn: merc.shadow || ven.shadow },
-                        { icon: '💍', label: 'Любовь', ok: !ven.retro, warn: ven.shadow },
-                        { icon: '🚀', label: 'Старт дел', ok: !mars.retro && !merc.retro, warn: mars.shadow }
+                        { icon: '📄', label: 'Сделки', ok: !merc.retro && !ven.retro, warn: merc.shadow || sat?.retro || sat?.shadow },
+                        { icon: '💍', label: 'Отношения', ok: !ven.retro, warn: ven.shadow },
+                        { icon: '🚀', label: 'Старт дел', ok: !mars.retro && !merc.retro, warn: mars.shadow || jup?.retro || jup?.shadow }
                     ];
+
 
                     const trafficHtml = '<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:12px;">' +
                         trafficItems.map(t => {
