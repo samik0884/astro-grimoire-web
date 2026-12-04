@@ -52,34 +52,92 @@
         return out.length >= 3 ? out : (clean.split('').slice(0, 6));
     }
 
-    function computeMasterPoints(name, birthDate, method, cx, cy, R_IN) {
+        // Каноническая таблица Пифагора (1..9) и настоящие Магические Квадраты Агриппы (3×3 .. 9×9)
+    const PYTHAGORAS_MAP = {
+        A:1,J:1,S:1, А:1,И:1,С:1,Ъ:1,
+        B:2,K:2,T:2, Б:2,Й:2,Т:2,Ы:2,
+        C:3,L:3,U:3, В:3,К:3,У:3,Ь:3,
+        D:4,M:4,V:4, Г:4,Л:4,Ф:4,Э:4,
+        E:5,N:5,W:5, Д:5,М:5,Х:5,Ю:5,
+        F:6,O:6,X:6, Е:6,Ё:6,Н:6,Ц:6,Я:6,
+        G:7,P:7,Y:7, Ж:7,О:7,Ч:7,
+        H:8,Q:8,Z:8, З:8,П:8,Ш:8,
+        I:9,R:9,     Р:9,Щ:9
+    };
+
+    function buildAgrippaSquare(n) {
+        // Классическая Камея Сатурна 3×3 и Юпитера 4×4 Агриппы + каноничный сиамский/двойной метод для 5..9
+        if (n === 3) return [[4,9,2],[3,5,7],[8,1,6]];
+        if (n === 4) return [[4,14,15,1],[9,7,6,12],[5,11,10,8],[16,2,3,13]];
+        const grid = Array.from({ length: n }, () => Array(n).fill(0));
+        if (n % 2 === 1) {
+            let r = 0, c = Math.floor(n / 2);
+            for (let num = 1; num <= n * n; num++) {
+                grid[r][c] = num;
+                const nr = (r - 1 + n) % n, nc = (c + 1) % n;
+                if (grid[nr][nc] !== 0) r = (r + 1) % n;
+                else { r = nr; c = nc; }
+            }
+            return grid;
+        }
+        // Двойной чётный (8×8 Меркурия)
+        let num = 1;
+        for (let r = 0; r < n; r++) {
+            for (let c = 0; c < n; c++) {
+                const inCorner = (r % 4 === c % 4) || ((r % 4) + (c % 4) === 3);
+                grid[r][c] = inCorner ? (n * n + 1 - num) : num;
+                num++;
+            }
+        }
+        return grid;
+    }
+
+    function computeMasterPoints(name, birthDate, method, cx, cy, R_IN, kameaSize) {
         const letters = extractSigilConsonants(name);
-        const digits = (birthDate || '1993-05-15').replace(/\D/g, '').split('').map(Number);
+        const cleanDigits = (birthDate || '1993-05-15').replace(/\D/g, '').split('').map(Number);
         const pts = [];
 
+        // Переводим буквы имени по Пифагору (1..9) + ключевые числа даты рождения (строго 7-8 узлов без хаоса)
+        const rawNums = letters.map(ch => PYTHAGORAS_MAP[ch] || ((ch.charCodeAt(0) % 9) + 1));
+        cleanDigits.forEach(d => { if (d > 0 && rawNums.length < 8) rawNums.push(d); });
+        while (rawNums.length < 6) rawNums.push(((rawNums.length * 3) % 9) + 1);
+
+        // Убираем дубликаты чисел подряд, чтобы линия шла чисто без нагромождений
+        const seq = [];
+        rawNums.forEach(v => { if (seq[seq.length - 1] !== v) seq.push(v); });
+
         if (method === 'kamea') {
-            const size = 6;
-            const step = (R_IN * 1.15) / (size - 1);
-            const startX = cx - (R_IN * 1.15) / 2;
-            const startY = cy - (R_IN * 1.15) / 2;
-            const source = digits.length ? digits :[1, 9, 9, 3];
-            letters.forEach((ch, idx) => {
-                const code = ch.charCodeAt(0) + (source[idx % source.length] || 0);
-                const col = code % size;
-                const row = Math.floor(code / size) % size;
-                pts.push({ x: startX + col * step, y: startY + row * step });
+            const size = Math.max(3, Math.min(9, Number(kameaSize) || 6));
+            const square = buildAgrippaSquare(size);
+            const maxVal = size * size;
+            const step = (R_IN * 1.16) / (size - 1);
+            const startX = cx - (R_IN * 1.16) / 2;
+            const startY = cy - (R_IN * 1.16) / 2;
+
+            seq.forEach((v, idx) => {
+                // Масштабируем число пифагорейского ряда на ячейку реального квадрата Агриппы (1..N^2)
+                const targetNum = ((v - 1) * Math.floor(maxVal / 9) + (idx * 3) + 1) % maxVal || maxVal;
+                let foundR = 0, foundC = 0;
+                for (let r = 0; r < size; r++) {
+                    for (let c = 0; c < size; c++) {
+                        if (square[r][c] === targetNum) { foundR = r; foundC = c; }
+                    }
+                }
+                pts.push({ x: startX + foundC * step, y: startY + foundR * step });
             });
         } else {
-            letters.forEach((ch, idx) => {
-                const code = ch.charCodeAt(0);
-                const ring = code % 3;
+            // Каноничная 22-лепестковая Роза и Крест
+            seq.forEach((v, idx) => {
+                const ring = idx % 3;
                 const rad = ring === 0 ? R_IN * 0.84 : (ring === 1 ? R_IN * 0.58 : R_IN * 0.34);
-                const ang = ((code % 22) / 22) * Math.PI * 2 - Math.PI / 2 + (idx * 0.08);
+                const ang = (((v * 2 + idx) % 22) / 22) * Math.PI * 2 - Math.PI / 2;
                 pts.push({ x: cx + Math.cos(ang) * rad, y: cy + Math.sin(ang) * rad });
             });
         }
         return { pts, letters };
     }
+
+
     function render3DTalismanCanvas(canvas, opts) {
         const W = canvas.width = 1080;
         const H = canvas.height = 1920;
@@ -215,9 +273,10 @@
         ctx.strokeStyle = pal.glow;
         ctx.globalAlpha = 0.25; ctx.lineWidth = 2;
         if (mode === 'master' && method === 'kamea') {
-            const sq = R_IN * 1.15;
-            const st = sq / 5;
-            for (let i = 0; i < 6; i++) {
+            const sq = R_IN * 1.16;
+            const kSize = Math.max(3, Math.min(9, Number(opts.kameaSize) || 6));
+            const st = sq / (kSize - 1);
+            for (let i = 0; i < kSize; i++) {
                 ctx.beginPath(); ctx.moveTo(cx - sq / 2 + i * st, cy - sq / 2); ctx.lineTo(cx - sq / 2 + i * st, cy + sq / 2); ctx.stroke();
                 ctx.beginPath(); ctx.moveTo(cx - sq / 2, cy - sq / 2 + i * st); ctx.lineTo(cx + sq / 2, cy - sq / 2 + i * st); ctx.stroke();
             }
@@ -234,7 +293,7 @@
         let points = [];
         let formulaLetters = [];
         if (mode === 'master') {
-            const res = computeMasterPoints(rawName, birthDate, method, cx, cy, R_IN);
+            const res = computeMasterPoints(rawName, birthDate, method, cx, cy, R_IN, opts.kameaSize);
             points = res.pts;
             formulaLetters = res.letters;
         } else {
@@ -357,6 +416,8 @@
             name: defaultName,
             goal: 'protect',
             birthDate: defaultDate,
+            kameaSize: 6,
+            planetLabel: '',
             bgImg: null
         };
 
@@ -424,15 +485,51 @@
         const expBox = document.getElementById('studio-express-styles');
         const mstBox = document.getElementById('studio-master-methods');
 
-        function refreshStudio() {
+        let lastKeyQuery = '';
+        async function refreshStudio() {
             state.name = nameInp.value; state.goal = goalSel.value; state.birthDate = dateInp.value;
+
+            if (state.mode === 'master') {
+                const qKey = state.birthDate + '|' + (p?.time || '12:00') + '|' + (p?.lat || 55.7558) + '|' + (p?.lon || 37.6173);
+                if (qKey !== lastKeyQuery) {
+                    lastKeyQuery = qKey;
+                    const cached = sessionStorage.getItem('natal_sigil_' + qKey);
+                    if (cached) {
+                        const ans = JSON.parse(cached);
+                        state.kameaSize = ans.kamea_size || 6;
+                        state.planetLabel = ans.planet_label || '';
+                    } else {
+                        try {
+                            const r = await fetch('/api/v1/oracle/natal-sigil-key', {
+                                method: 'POST',
+                                headers: { 'Content-Type': 'application/json' },
+                                body: JSON.stringify({
+                                    date: state.birthDate,
+                                    time: p?.time || '12:00',
+                                    lat: parseFloat(p?.lat) || 55.7558,
+                                    lon: parseFloat(p?.lon) || 37.6173
+                                })
+                            });
+                            const ans = await r.json();
+                            if (ans.status === 'ok') {
+                                sessionStorage.setItem('natal_sigil_' + qKey, JSON.stringify(ans));
+                                state.kameaSize = ans.kamea_size || 6;
+                                state.planetLabel = ans.planet_label || '';
+                            }
+                        } catch (e) {}
+                    }
+                }
+            }
+
             const info = render3DTalismanCanvas(cv, { ...state, dayInfo });
+            const planetTxt = state.planetLabel ? ` • Камея: ${state.planetLabel} (${state.kameaSize}×${state.kameaSize})` : '';
             hintEl.textContent = state.mode === 'master'
-                ? ('🏛️ Вечная формула: ' + info.formulaLetters.join(' → ') + ' (с кругом входа и замком)')
+                ? ('🏛️ Вечная формула: ' + info.formulaLetters.join(' → ') + planetTxt)
                 : ('⚡ Управитель суток: ' + dayInfo.name + ' • Обновляется ежедневно');
             const miniCv = document.getElementById('bento-mini-sigil');
             if (miniCv) render3DTalismanCanvas(miniCv, { mode: 'express', style: 'sigil', name: state.name, goal: 'protect', dayInfo });
         }
+
 
         function setStudioMode(m) {
             state.mode = m;
@@ -488,7 +585,7 @@
             };
             reader.readAsDataURL(file);
         };
-            const SIDE_PRESETS = [
+        const SIDE_PRESETS = [
             { id: 'cosmos', url: '', thumb: 'radial-gradient(circle,#2e1065,#06050c)', icon: '🌌' },
             { id: 'bg1', url: 'bg/bg1.jpg?v=1' },
             { id: 'bg2', url: 'bg/bg2.jpg?v=1' },
@@ -510,19 +607,23 @@
 
         const leftCol = document.getElementById('studio-bgs-left');
         const rightCol = document.getElementById('studio-bgs-right');
-        SIDE_PRESETS.forEach((pr, idx) => {
+        leftCol.style.gap = '14px';
+        rightCol.style.gap = '8px';
+
+        // СПРАВА: вертикальный ряд из 6 фонов (44×44 px, чтобы все 6 аккуратно влезли по высоте холста)
+        SIDE_PRESETS.forEach(pr => {
             const btn = document.createElement('button');
             btn.type = 'button';
             btn.className = 'sigil-side-bg-btn';
             btn.dataset.bgid = pr.id;
-            btn.style.cssText = 'position:relative;width:48px;height:48px;border-radius:12px;padding:0;cursor:pointer;transition:all 0.2s ease;background-size:cover;background-position:center;display:flex;align-items:center;justify-content:center;font-size:18px;' +
+            btn.style.cssText = 'position:relative;width:44px;height:44px;border-radius:11px;padding:0;cursor:pointer;transition:all 0.2s ease;background-size:cover;background-position:center;display:flex;align-items:center;justify-content:center;font-size:17px;' +
                 (pr.url ? `background-image:url('${pr.url}');` : `background:${pr.thumb};`);
             if (pr.icon) btn.textContent = pr.icon;
 
             const check = document.createElement('span');
             check.className = 'sigil-bg-check';
             check.textContent = '✓';
-            check.style.cssText = 'position:absolute;top:-5px;right:-5px;width:17px;height:17px;border-radius:50%;background:#ffe066;color:#090710;font-size:11px;font-weight:bold;display:none;align-items:center;justify-content:center;box-shadow:0 2px 6px rgba(0,0,0,0.8);';
+            check.style.cssText = 'position:absolute;top:-5px;right:-5px;width:16px;height:16px;border-radius:50%;background:#ffe066;color:#090710;font-size:10px;font-weight:bold;display:none;align-items:center;justify-content:center;box-shadow:0 2px 6px rgba(0,0,0,0.8);';
             btn.appendChild(check);
 
             btn.onclick = () => {
@@ -546,10 +647,11 @@
                 img.src = pr.url;
             };
 
-            (idx < 3 ? leftCol : rightCol).appendChild(btn);
+            rightCol.appendChild(btn);
         });
         setActivePresetThumb('cosmos');
 
+        // СЛЕВА: вертикальный ряд из 5 драгоценных металлов
         const METAL_BTNS = [
             { id: 'gold',     title: 'Золото',   grad: 'linear-gradient(135deg,#ffe066,#b45309)' },
             { id: 'silver',   title: 'Платина',  grad: 'linear-gradient(135deg,#f8fafc,#64748b)' },
@@ -562,31 +664,25 @@
             state.metal = mid;
             document.querySelectorAll('.sigil-metal-btn').forEach(b => {
                 const act = b.dataset.mid === mid;
-                b.style.transform = act ? 'scale(1.22)' : 'scale(1)';
-                b.style.boxShadow = act ? '0 0 12px #ffe066' : '0 2px 6px rgba(0,0,0,0.6)';
-                b.style.border = act ? '2px solid #ffffff' : '1.5px solid rgba(255,255,255,0.25)';
+                b.style.transform = act ? 'scale(1.16)' : 'scale(1)';
+                b.style.boxShadow = act ? '0 0 14px #ffe066' : '0 2px 6px rgba(0,0,0,0.6)';
+                b.style.border = act ? '2px solid #ffffff' : '1.5px solid rgba(255,255,255,0.28)';
             });
             refreshStudio();
         }
 
-        const mRowL = document.createElement('div');
-        mRowL.style.cssText = 'display:flex;gap:8px;justify-content:center;margin-top:4px;';
-        const mRowR = document.createElement('div');
-        mRowR.style.cssText = 'display:flex;gap:6px;justify-content:center;margin-top:4px;';
-
-        METAL_BTNS.forEach((m, idx) => {
+        METAL_BTNS.forEach(m => {
             const mb = document.createElement('button');
             mb.type = 'button';
             mb.className = 'sigil-metal-btn';
             mb.dataset.mid = m.id;
             mb.title = m.title;
-            mb.style.cssText = `width:22px;height:22px;border-radius:50%;padding:0;cursor:pointer;background:${m.grad};transition:all 0.2s ease;`;
+            mb.style.cssText = `width:34px;height:34px;border-radius:50%;padding:0;cursor:pointer;background:${m.grad};transition:all 0.2s ease;`;
             mb.onclick = () => setActiveMetal(m.id);
-            (idx < 2 ? mRowL : mRowR).appendChild(mb);
+            leftCol.appendChild(mb);
         });
-        leftCol.appendChild(mRowL);
-        rightCol.appendChild(mRowR);
         setActiveMetal('gold');
+
 
      
         
