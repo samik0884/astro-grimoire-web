@@ -136,7 +136,7 @@
         }
         return { pts, letters };
     }
-    function render3DTalismanCanvas(canvas, opts) {
+        function render3DTalismanCanvas(canvas, opts) {
         const W = canvas.width = 1080;
         const H = canvas.height = 1920;
         const cx = 540, cy = 885;
@@ -145,6 +145,7 @@
         const mode = opts.mode || 'express';
         const style = opts.style || 'sigil';
         const method = opts.method || 'rosecross';
+        const isNeon = opts.finish === 'neon';
         const rawName = (opts.name || 'Путник').trim();
         const goal = opts.goal || 'protect';
         const birthDate = opts.birthDate || '1993-05-15';
@@ -162,15 +163,14 @@
         };
 
         const METALS = {
-            gold:    { core: '#fffbeb', gold: '#f5d061', mid: '#c59633', bronze: '#6b440c', disc1: '#423012', disc2: '#1a1206', gem1: '#e879f9', gem2: '#7e22ce', gem3: '#3b0764', glow: '#a855f7' },
-            silver:  { core: '#ffffff', gold: '#f1f5f9', mid: '#94a3b8', bronze: '#334155', disc1: '#263244', disc2: '#0f172a', gem1: '#7dd3fc', gem2: '#0284c7', gem3: '#082f49', glow: '#38bdf8' },
-            emerald: { core: '#ecfdf5', gold: '#6ee7b7', mid: '#10b981', bronze: '#064e3b', disc1: '#14382c', disc2: '#061a14', gem1: '#fde047', gem2: '#d97706', gem3: '#451a03', glow: '#10b981' },
-            ruby:    { core: '#fff1f2', gold: '#fda4af', mid: '#e11d48', bronze: '#881337', disc1: '#3b121e', disc2: '#17060b', gem1: '#fef08a', gem2: '#ea580c', gem3: '#431407', glow: '#e11d48' },
-            amethyst:{ core: '#faf5ff', gold: '#e9d5ff', mid: '#a855f7', bronze: '#581c87', disc1: '#2c1545', disc2: '#11071f', gem1: '#67e8f9', gem2: '#0891b2', gem3: '#164e63', glow: '#9333ea' }
+            gold:    { core: '#fffbeb', gold: '#f5d061', mid: '#c59633', bronze: '#6b440c', disc1: '#523c16', disc2: '#1f1507', gem1: '#e879f9', gem2: '#7e22ce', gem3: '#3b0764', glow: '#a855f7' },
+            silver:  { core: '#ffffff', gold: '#f1f5f9', mid: '#94a3b8', bronze: '#334155', disc1: '#334155', disc2: '#0f172a', gem1: '#7dd3fc', gem2: '#0284c7', gem3: '#082f49', glow: '#38bdf8' },
+            emerald: { core: '#ecfdf5', gold: '#6ee7b7', mid: '#10b981', bronze: '#064e3b', disc1: '#184536', disc2: '#061a14', gem1: '#fde047', gem2: '#d97706', gem3: '#451a03', glow: '#10b981' },
+            ruby:    { core: '#fff1f2', gold: '#fda4af', mid: '#e11d48', bronze: '#881337', disc1: '#4a1625', disc2: '#17060b', gem1: '#fef08a', gem2: '#ea580c', gem3: '#431407', glow: '#e11d48' },
+            amethyst:{ core: '#faf5ff', gold: '#e9d5ff', mid: '#a855f7', bronze: '#581c87', disc1: '#371a57', disc2: '#11071f', gem1: '#67e8f9', gem2: '#0891b2', gem3: '#164e63', glow: '#9333ea' }
         };
         const pal = METALS[opts.metal] || METALS.gold;
 
-        // 1. Задний план (космос или выбранный фон)
         ctx.clearRect(0, 0, W, H);
         if (opts.bgImg) {
             ctx.save();
@@ -202,7 +202,6 @@
             ctx.globalAlpha = 1;
         }
 
-        // 2. Глубокая падающая 3D-тень от медальона
         const R_OUT = 420, R_GROOVE = 352, R_IN = 324;
         ctx.save();
         ctx.fillStyle = 'rgba(0, 0, 0, 0.85)';
@@ -212,36 +211,44 @@
         ctx.fill();
         ctx.restore();
 
-        // 3. Внешний металлический корпус астролябии (рельефный обод с фаской)
         ctx.save();
-        const outerMetal = ctx.createLinearGradient(cx - R_OUT, cy - R_OUT, cx + R_OUT, cy + R_OUT);
-        outerMetal.addColorStop(0, pal.core);
-        outerMetal.addColorStop(0.3, pal.gold);
-        outerMetal.addColorStop(0.7, pal.mid);
-        outerMetal.addColorStop(1, pal.bronze);
-        ctx.fillStyle = outerMetal;
-        ctx.beginPath();
-        ctx.arc(cx, cy, R_OUT, 0, Math.PI * 2);
-        ctx.fill();
-
-        // Внешняя кромка и 144 ювелирные засечки
-        ctx.strokeStyle = pal.bronze; ctx.lineWidth = 4;
-        ctx.beginPath(); ctx.arc(cx, cy, R_OUT - 3, 0, Math.PI * 2); ctx.stroke();
-        ctx.strokeStyle = pal.core; ctx.lineWidth = 2;
-        ctx.beginPath(); ctx.arc(cx, cy, R_OUT - 8, 0, Math.PI * 2); ctx.stroke();
-
+        if (isNeon) {
+            const discGrad = ctx.createRadialGradient(cx - 90, cy - 110, 40, cx, cy, R_OUT);
+            discGrad.addColorStop(0, 'rgba(36, 26, 62, 0.94)');
+            discGrad.addColorStop(1, 'rgba(8, 6, 16, 0.98)');
+            ctx.fillStyle = discGrad;
+            ctx.beginPath(); ctx.arc(cx, cy, R_OUT, 0, Math.PI * 2); ctx.fill();
+            for (let z = 5; z >= 0; z--) {
+                ctx.strokeStyle = z > 2 ? pal.bronze : (z === 0 ? pal.core : pal.gold);
+                ctx.lineWidth = z === 0 ? 3 : 5;
+                ctx.beginPath(); ctx.arc(cx + z * 0.7, cy + z, R_OUT, 0, Math.PI * 2); ctx.stroke();
+            }
+        } else {
+            const outerMetal = ctx.createLinearGradient(cx - R_OUT, cy - R_OUT, cx + R_OUT, cy + R_OUT);
+            outerMetal.addColorStop(0, pal.core);
+            outerMetal.addColorStop(0.3, pal.gold);
+            outerMetal.addColorStop(0.7, pal.mid);
+            outerMetal.addColorStop(1, pal.bronze);
+            ctx.fillStyle = outerMetal;
+            ctx.beginPath(); ctx.arc(cx, cy, R_OUT, 0, Math.PI * 2); ctx.fill();
+            ctx.strokeStyle = pal.bronze; ctx.lineWidth = 4;
+            ctx.beginPath(); ctx.arc(cx, cy, R_OUT - 3, 0, Math.PI * 2); ctx.stroke();
+            ctx.strokeStyle = pal.core; ctx.lineWidth = 2;
+            ctx.beginPath(); ctx.arc(cx, cy, R_OUT - 8, 0, Math.PI * 2); ctx.stroke();
+        }
         for (let t = 0; t < 144; t++) {
             const a = (Math.PI * 2 * t) / 144;
             const len = t % 12 === 0 ? 18 : (t % 3 === 0 ? 11 : 6);
-            ctx.strokeStyle = t % 12 === 0 ? pal.bronze : 'rgba(20,12,4,0.55)';
+            ctx.strokeStyle = isNeon ? pal.gold : (t % 12 === 0 ? pal.bronze : 'rgba(20,12,4,0.55)');
+            ctx.globalAlpha = isNeon ? 0.65 : 1;
             ctx.lineWidth = t % 12 === 0 ? 2.5 : 1.3;
             ctx.beginPath();
             ctx.moveTo(cx + Math.cos(a) * (R_GROOVE + 4), cy + Math.sin(a) * (R_GROOVE + 4));
             ctx.lineTo(cx + Math.cos(a) * (R_GROOVE + 4 + len), cy + Math.sin(a) * (R_GROOVE + 4 + len));
             ctx.stroke();
         }
+        ctx.globalAlpha = 1;
 
-        // 24 гравированных глифа на внешнем кольце
         const GLYPHS = (mode === 'express' && style === 'runes')
             ? 'ᚠᚢᚦᚨᚱᚲᚷᚹᚺᚾᛁᛃᛇᛈᛉᛊᛏᛒᛖᛗᛚᛜᛞᛟ'.split('')
             : ['♈','♉','♊','♋','♌','♍','♎','♏','♐','♑','♒','♓','☉','☽','☿','♀','♂','♃','♄','♅','♆','♇','☊','☋'];
@@ -256,52 +263,62 @@
             ctx.save();
             ctx.translate(gx, gy);
             ctx.rotate(ga + Math.PI / 2);
-            ctx.fillStyle = pal.bronze;
-            ctx.fillText(GLYPHS[g % GLYPHS.length], 1, 1.5);
-            ctx.fillStyle = '#1a1005';
-            ctx.fillText(GLYPHS[g % GLYPHS.length], 0, 0);
+            if (isNeon) {
+                ctx.fillStyle = pal.gold;
+                ctx.fillText(GLYPHS[g % GLYPHS.length], 0, 0);
+            } else {
+                ctx.fillStyle = pal.bronze;
+                ctx.fillText(GLYPHS[g % GLYPHS.length], 1, 1.5);
+                ctx.fillStyle = '#1a1005';
+                ctx.fillText(GLYPHS[g % GLYPHS.length], 0, 0);
+            }
             ctx.restore();
         }
         ctx.restore();
 
-        // 4. Глубокий обсидиановый желобок между ободом и чеканным центром
         ctx.save();
-        ctx.fillStyle = '#07050c';
-        ctx.beginPath();
-        ctx.arc(cx, cy, R_GROOVE, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.strokeStyle = pal.gold; ctx.lineWidth = 3;
-        ctx.beginPath(); ctx.arc(cx, cy, R_IN + 4, 0, Math.PI * 2); ctx.stroke();
-        ctx.restore();
-
-        // 5. Внутренний чеканный диск с ювелирной гравировкой (Гильош)
-        ctx.save();
-        const innerDisc = ctx.createRadialGradient(cx - 70, cy - 80, 20, cx, cy, R_IN);
-        innerDisc.addColorStop(0, pal.mid);
-        innerDisc.addColorStop(0.55, pal.disc1);
-        innerDisc.addColorStop(1, pal.disc2);
-        ctx.fillStyle = innerDisc;
-        ctx.beginPath();
-        ctx.arc(cx, cy, R_IN, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.clip();
-
-        // Тонкая кружевная гильош-сетка (спирограмма) на поверхности металла
-        ctx.strokeStyle = 'rgba(0, 0, 0, 0.36)';
-        ctx.lineWidth = 1.4;
-        for (let r = 45; r < R_IN; r += 11) {
-            ctx.beginPath();
-            for (let a = 0; a <= Math.PI * 2 + 0.1; a += 0.08) {
-                const wave = Math.sin(a * 24 + r * 0.15) * 4.5;
-                const px = cx + Math.cos(a) * (r + wave);
-                const py = cy + Math.sin(a) * (r + wave);
-                if (a === 0) ctx.moveTo(px, py);
-                else ctx.lineTo(px, py);
+        if (isNeon) {
+            ctx.strokeStyle = pal.gold; ctx.lineWidth = 2; ctx.globalAlpha = 0.7;
+            ctx.beginPath(); ctx.arc(cx, cy, R_GROOVE, 0, Math.PI * 2); ctx.stroke();
+            ctx.beginPath(); ctx.arc(cx, cy, R_IN, 0, Math.PI * 2); ctx.stroke();
+            ctx.strokeStyle = pal.glow; ctx.globalAlpha = 0.22;
+            const petals = (mode === 'express' && style === 'mandala') ? 12 : 6;
+            for (let p = 0; p < petals; p++) {
+                const pa = (Math.PI * 2 * p) / petals;
+                ctx.beginPath();
+                ctx.arc(cx + Math.cos(pa) * (R_IN * 0.45), cy + Math.sin(pa) * (R_IN * 0.45), R_IN * 0.45, 0, Math.PI * 2);
+                ctx.stroke();
             }
-            ctx.stroke();
+        } else {
+            ctx.fillStyle = '#07050c';
+            ctx.beginPath(); ctx.arc(cx, cy, R_GROOVE, 0, Math.PI * 2); ctx.fill();
+            ctx.strokeStyle = pal.gold; ctx.lineWidth = 3;
+            ctx.beginPath(); ctx.arc(cx, cy, R_IN + 4, 0, Math.PI * 2); ctx.stroke();
+
+            const innerDisc = ctx.createRadialGradient(cx - 70, cy - 80, 20, cx, cy, R_IN);
+            innerDisc.addColorStop(0, pal.mid);
+            innerDisc.addColorStop(0.55, pal.disc1);
+            innerDisc.addColorStop(1, pal.disc2);
+            ctx.fillStyle = innerDisc;
+            ctx.beginPath(); ctx.arc(cx, cy, R_IN, 0, Math.PI * 2); ctx.fill();
+            ctx.clip();
+
+            ctx.strokeStyle = 'rgba(0, 0, 0, 0.34)';
+            ctx.lineWidth = 1.4;
+            for (let r = 45; r < R_IN; r += 11) {
+                ctx.beginPath();
+                for (let a = 0; a <= Math.PI * 2 + 0.1; a += 0.08) {
+                    const wave = Math.sin(a * 24 + r * 0.15) * 4.5;
+                    const px = cx + Math.cos(a) * (r + wave);
+                    const py = cy + Math.sin(a) * (r + wave);
+                    if (a === 0) ctx.moveTo(px, py);
+                    else ctx.lineTo(px, py);
+                }
+                ctx.stroke();
+            }
         }
         ctx.restore();
-        // 6. Построение геометрии печати и отрисовка плетёных рельефных лент (в 4 световых прохода)
+
         let points = [];
         let formulaLetters = [];
         if (mode === 'master') {
@@ -316,38 +333,33 @@
                 points.push({ x: cx + Math.cos(ang) * rad, y: cy + Math.sin(ang) * rad });
             }
         }
-
-        // Фоновые переплетённые ювелирные арки (как на референсе)
         ctx.save();
         ctx.lineCap = 'round'; ctx.lineJoin = 'round';
         const drawWovenPath = (pathFn) => {
-            // Слой 1: Глубокая падающая тень на чеканный диск
-            ctx.strokeStyle = 'rgba(0, 0, 0, 0.82)';
-            ctx.lineWidth = 18;
-            pathFn(3, 5); ctx.stroke();
-
-            // Слой 2: Тёмная окантовка металла
-            ctx.strokeStyle = pal.bronze;
-            ctx.lineWidth = 14;
-            pathFn(0, 0); ctx.stroke();
-
-            // Слой 3: Яркий металлический корпус ленты
-            ctx.strokeStyle = pal.gold;
-            ctx.lineWidth = 9;
-            pathFn(-0.5, -0.5); ctx.stroke();
-
-            // Слой 4: Тонкая центральная бороздка (эффект двойной плетёной проволоки)
-            ctx.strokeStyle = pal.bronze;
-            ctx.lineWidth = 2.2;
-            pathFn(0, 0); ctx.stroke();
-
-            // Слой 5: Световой блик по верхнему краю
-            ctx.strokeStyle = pal.core;
-            ctx.lineWidth = 1.4;
-            pathFn(-1.5, -1.5); ctx.stroke();
+            if (isNeon) {
+                ctx.shadowColor = pal.glow; ctx.shadowBlur = 30;
+                ctx.strokeStyle = pal.glow; ctx.lineWidth = 13;
+                pathFn(0, 0); ctx.stroke();
+                ctx.shadowColor = pal.gold; ctx.shadowBlur = 14;
+                ctx.strokeStyle = pal.gold; ctx.lineWidth = 6;
+                pathFn(0, 0); ctx.stroke();
+                ctx.shadowBlur = 0;
+                ctx.strokeStyle = pal.core; ctx.lineWidth = 2.2;
+                pathFn(0, 0); ctx.stroke();
+            } else {
+                ctx.strokeStyle = 'rgba(0, 0, 0, 0.82)'; ctx.lineWidth = 18;
+                pathFn(3, 5); ctx.stroke();
+                ctx.strokeStyle = pal.bronze; ctx.lineWidth = 14;
+                pathFn(0, 0); ctx.stroke();
+                ctx.strokeStyle = pal.gold; ctx.lineWidth = 9;
+                pathFn(-0.5, -0.5); ctx.stroke();
+                ctx.strokeStyle = pal.bronze; ctx.lineWidth = 2.2;
+                pathFn(0, 0); ctx.stroke();
+                ctx.strokeStyle = pal.core; ctx.lineWidth = 1.4;
+                pathFn(-1.5, -1.5); ctx.stroke();
+            }
         };
 
-        // Сакральные переплетённые овалы/кольца под печатью
         if (mode === 'master' && method === 'kamea') {
             const sq = R_IN * 1.05;
             const kSize = Math.max(3, Math.min(9, Number(opts.kameaSize) || 6));
@@ -358,7 +370,7 @@
                 ctx.beginPath(); ctx.moveTo(cx - sq / 2 + i * st, cy - sq / 2); ctx.lineTo(cx - sq / 2 + i * st, cy + sq / 2); ctx.stroke();
                 ctx.beginPath(); ctx.moveTo(cx - sq / 2, cy - sq / 2 + i * st); ctx.lineTo(cx + sq / 2, cy - sq / 2 + i * st); ctx.stroke();
             }
-        } else {
+        } else if (!isNeon) {
             drawWovenPath((dx, dy) => {
                 ctx.beginPath();
                 for (let k = 0; k < 4; k++) {
@@ -372,7 +384,6 @@
             });
         }
 
-        // Главная персональная печать (поверх переплетений)
         drawWovenPath((dx, dy) => {
             ctx.beginPath();
             if (mode === 'express' && style === 'runes') {
@@ -400,78 +411,72 @@
         });
         ctx.restore();
 
-        // 7. Четыре рельефных полумесяца по сторонам света (как на референсе)
-        [0, Math.PI * 0.5, Math.PI, Math.PI * 1.5].forEach(ang => {
-            const mx = cx + Math.cos(ang) * (R_IN * 0.72);
-            const my = cy + Math.sin(ang) * (R_IN * 0.72);
-            ctx.save();
-            ctx.translate(mx, my);
-            ctx.rotate(ang + Math.PI * 0.5);
-            ctx.shadowColor = 'rgba(0,0,0,0.85)'; ctx.shadowBlur = 10; ctx.shadowOffsetY = 4;
-            ctx.fillStyle = pal.gold;
-            ctx.strokeStyle = pal.bronze; ctx.lineWidth = 2.5;
-            ctx.beginPath();
-            ctx.arc(0, 0, 26, 0.25 * Math.PI, 1.75 * Math.PI, false);
-            ctx.arc(10, 0, 21, 1.65 * Math.PI, 0.35 * Math.PI, true);
-            ctx.closePath();
-            ctx.fill(); ctx.stroke();
-            ctx.restore();
-        });
+        if (!isNeon) {
+            [0, Math.PI * 0.5, Math.PI, Math.PI * 1.5].forEach(ang => {
+                const mx = cx + Math.cos(ang) * (R_IN * 0.72);
+                const my = cy + Math.sin(ang) * (R_IN * 0.72);
+                ctx.save();
+                ctx.translate(mx, my);
+                ctx.rotate(ang + Math.PI * 0.5);
+                ctx.shadowColor = 'rgba(0,0,0,0.85)'; ctx.shadowBlur = 10; ctx.shadowOffsetY = 4;
+                ctx.fillStyle = pal.gold;
+                ctx.strokeStyle = pal.bronze; ctx.lineWidth = 2.5;
+                ctx.beginPath();
+                ctx.arc(0, 0, 26, 0.25 * Math.PI, 1.75 * Math.PI, false);
+                ctx.arc(10, 0, 21, 1.65 * Math.PI, 0.35 * Math.PI, true);
+                ctx.closePath();
+                ctx.fill(); ctx.stroke();
+                ctx.restore();
+            });
+        }
 
-        // 8. Бриллианты в оправе на вершинах печати
         points.forEach((pt, idx) => {
             ctx.save();
             ctx.shadowColor = 'rgba(0,0,0,0.8)'; ctx.shadowBlur = 8;
             ctx.fillStyle = pal.gold;
             ctx.beginPath(); ctx.arc(pt.x, pt.y, idx === 0 ? 13 : 10, 0, Math.PI * 2); ctx.fill();
             ctx.strokeStyle = pal.bronze; ctx.lineWidth = 2; ctx.stroke();
-
-            // Белый бриллиант внутри оправы
             ctx.shadowColor = '#ffffff'; ctx.shadowBlur = 10;
             ctx.fillStyle = '#ffffff';
             ctx.beginPath(); ctx.arc(pt.x, pt.y, idx === 0 ? 7.5 : 5.5, 0, Math.PI * 2); ctx.fill();
             ctx.restore();
         });
 
-        // 9. Гранёный драгоценный камень в самом центре (аметист / сапфир / цитрин)
-        const R_GEM = 76;
-        ctx.save();
-        // Золотая оправа камня
-        ctx.shadowColor = 'rgba(0,0,0,0.9)'; ctx.shadowBlur = 18; ctx.shadowOffsetY = 6;
-        ctx.fillStyle = pal.gold;
-        ctx.beginPath(); ctx.arc(cx, cy, R_GEM + 10, 0, Math.PI * 2); ctx.fill();
-        ctx.strokeStyle = pal.bronze; ctx.lineWidth = 3; ctx.stroke();
+        if (!isNeon) {
+            const R_GEM = 76;
+            ctx.save();
+            ctx.shadowColor = 'rgba(0,0,0,0.9)'; ctx.shadowBlur = 18; ctx.shadowOffsetY = 6;
+            ctx.fillStyle = pal.gold;
+            ctx.beginPath(); ctx.arc(cx, cy, R_GEM + 10, 0, Math.PI * 2); ctx.fill();
+            ctx.strokeStyle = pal.bronze; ctx.lineWidth = 3; ctx.stroke();
 
-        // Тело кристалла
-        const gemGrad = ctx.createRadialGradient(cx - 22, cy - 24, 8, cx, cy, R_GEM);
-        gemGrad.addColorStop(0, pal.gem1);
-        gemGrad.addColorStop(0.55, pal.gem2);
-        gemGrad.addColorStop(1, pal.gem3);
-        ctx.fillStyle = gemGrad;
-        ctx.beginPath(); ctx.arc(cx, cy, R_GEM, 0, Math.PI * 2); ctx.fill();
+            const gemGrad = ctx.createRadialGradient(cx - 22, cy - 24, 8, cx, cy, R_GEM);
+            gemGrad.addColorStop(0, pal.gem1);
+            gemGrad.addColorStop(0.55, pal.gem2);
+            gemGrad.addColorStop(1, pal.gem3);
+            ctx.fillStyle = gemGrad;
+            ctx.beginPath(); ctx.arc(cx, cy, R_GEM, 0, Math.PI * 2); ctx.fill();
 
-        // Огранка кристалла (12 треугольных граней + центральная площадка)
-        ctx.clip();
-        for (let f = 0; f < 12; f++) {
-            const a1 = (Math.PI * 2 * f) / 12;
-            const a2 = (Math.PI * 2 * (f + 1)) / 12;
-            ctx.fillStyle = f % 2 === 0 ? 'rgba(255,255,255,0.14)' : 'rgba(0,0,0,0.22)';
+            ctx.clip();
+            for (let f = 0; f < 12; f++) {
+                const a1 = (Math.PI * 2 * f) / 12;
+                const a2 = (Math.PI * 2 * (f + 1)) / 12;
+                ctx.fillStyle = f % 2 === 0 ? 'rgba(255,255,255,0.14)' : 'rgba(0,0,0,0.22)';
+                ctx.beginPath();
+                ctx.moveTo(cx + Math.cos(a1) * (R_GEM * 0.52), cy + Math.sin(a1) * (R_GEM * 0.52));
+                ctx.lineTo(cx + Math.cos(a1) * R_GEM, cy + Math.sin(a1) * R_GEM);
+                ctx.lineTo(cx + Math.cos(a2) * R_GEM, cy + Math.sin(a2) * R_GEM);
+                ctx.lineTo(cx + Math.cos(a2) * (R_GEM * 0.52), cy + Math.sin(a2) * (R_GEM * 0.52));
+                ctx.closePath();
+                ctx.fill();
+            }
+            ctx.fillStyle = 'rgba(255,255,255,0.55)';
             ctx.beginPath();
-            ctx.moveTo(cx + Math.cos(a1) * (R_GEM * 0.52), cy + Math.sin(a1) * (R_GEM * 0.52));
-            ctx.lineTo(cx + Math.cos(a1) * R_GEM, cy + Math.sin(a1) * R_GEM);
-            ctx.lineTo(cx + Math.cos(a2) * R_GEM, cy + Math.sin(a2) * R_GEM);
-            ctx.lineTo(cx + Math.cos(a2) * (R_GEM * 0.52), cy + Math.sin(a2) * (R_GEM * 0.52));
-            ctx.closePath();
+            ctx.ellipse(cx - 24, cy - 26, 20, 10, -Math.PI / 4, 0, Math.PI * 2);
             ctx.fill();
+            ctx.restore();
         }
-        // Световой блик на кристалле
-        ctx.fillStyle = 'rgba(255,255,255,0.55)';
-        ctx.beginPath();
-        ctx.ellipse(cx - 24, cy - 26, 20, 10, -Math.PI / 4, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.restore();
 
-        // 10. Именная гравировка внизу экрана
         const displayName = rawName.toUpperCase();
         const subBadge = mode === 'master'
             ? ('ВЕЧНАЯ СИГИЛА ЛИЧНОСТИ • ' + birthDate.split('-').reverse().join('.'))
@@ -516,6 +521,7 @@
             style: 'sigil',
             method: 'rosecross',
             metal: 'gold',
+            finish: 'jewelry',
             name: defaultName,
             goal: 'protect',
             birthDate: defaultDate,
@@ -704,7 +710,9 @@
             { id: 'bg2', url: 'bg/bg2.jpg?v=1' },
             { id: 'bg3', url: 'bg/bg3.jpg?v=1' },
             { id: 'bg4', url: 'bg/bg4.jpg?v=1' },
-            { id: 'bg5', url: 'bg/bg5.jpg?v=1' }
+            { id: 'bg5', url: 'bg/bg5.jpg?v=1' },
+            { id: 'bg6', url: 'bg/bg6.jpg?v=1' },
+            { id: 'bg7', url: 'bg/bg7.jpg?v=1' }
         ];
 
         function setActivePresetThumb(activeId) {
@@ -795,6 +803,40 @@
             leftCol.appendChild(mb);
         });
         setActiveMetal('gold');
+        const finDivider = document.createElement('div');
+        finDivider.style.cssText = 'width:24px;height:1px;background:rgba(226,194,117,0.3);margin:2px auto;';
+        leftCol.appendChild(finDivider);
+
+        const FINISH_BTNS = [
+            { id: 'jewelry', icon: '👑', title: 'Ювелирная чеканка' },
+            { id: 'neon',    icon: '✨', title: 'Неоновый эфир' }
+        ];
+
+        function setActiveFinish(fid) {
+            state.finish = fid;
+            document.querySelectorAll('.sigil-finish-btn').forEach(b => {
+                const act = b.dataset.fid === fid;
+                b.style.border = act ? '2px solid #ffe066' : '1px solid rgba(255,255,255,0.22)';
+                b.style.background = act ? 'rgba(226,194,117,0.25)' : '#0d0a14';
+                b.style.boxShadow = act ? '0 0 12px rgba(255,224,102,0.5)' : 'none';
+                b.style.transform = act ? 'scale(1.12)' : 'scale(1)';
+            });
+            refreshStudio();
+        }
+
+        FINISH_BTNS.forEach(f => {
+            const fb = document.createElement('button');
+            fb.type = 'button';
+            fb.className = 'sigil-finish-btn';
+            fb.dataset.fid = f.id;
+            fb.title = f.title;
+            fb.textContent = f.icon;
+            fb.style.cssText = 'width:34px;height:34px;border-radius:10px;padding:0;cursor:pointer;font-size:16px;display:flex;align-items:center;justify-content:center;transition:all 0.2s ease;';
+            fb.onclick = () => setActiveFinish(f.id);
+            leftCol.appendChild(fb);
+        });
+        setActiveFinish('jewelry');
+
 
 
      
