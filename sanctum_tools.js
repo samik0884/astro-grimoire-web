@@ -367,9 +367,12 @@
                 <button type="button" data-smode="express" style="padding:8px 6px;border-radius:9px;border:none;background:linear-gradient(135deg,#e2c275,#b89343);color:#090710;font-weight:bold;font-size:12px;cursor:pointer;">⚡ Экспресс (На сегодня)</button>
                 <button type="button" data-smode="master" style="padding:8px 6px;border-radius:9px;border:none;background:transparent;color:#cbd5e1;font-weight:bold;font-size:12px;cursor:pointer;">🏛️ На всю жизнь</button>
             </div>
-            <div style="display:flex;justify-content:center;align-items:center;margin:4px 0 10px 0;">
-                <canvas id="studio-sigil-canvas" style="width:236px;height:420px;border-radius:20px;border:1.5px solid #e2c275;box-shadow:0 16px 40px rgba(0,0,0,0.85),0 0 24px rgba(168,85,247,0.28);background:#06050c;"></canvas>
+            <div style="display:flex;justify-content:center;align-items:center;gap:12px;margin:4px 0 10px 0;">
+                <div id="studio-bgs-left" style="display:flex;flex-direction:column;gap:12px;"></div>
+                <canvas id="studio-sigil-canvas" style="width:214px;height:380px;border-radius:20px;border:1.5px solid #e2c275;box-shadow:0 16px 40px rgba(0,0,0,0.85),0 0 24px rgba(168,85,247,0.28);background:#06050c;flex-shrink:0;"></canvas>
+                <div id="studio-bgs-right" style="display:flex;flex-direction:column;gap:12px;"></div>
             </div>
+
             <div id="studio-formula-hint" style="text-align:center;color:#a78bfa;font-size:11.5px;margin-bottom:8px;"></div>
             <div style="display:flex;flex-direction:column;gap:8px;max-width:420px;width:100%;margin:0 auto;">
                 <div style="display:flex;gap:8px;">
@@ -462,18 +465,79 @@
         const bgReset = document.getElementById('studio-bg-reset');
         const bgBtn = document.getElementById('studio-bg-btn');
         bgBtn.onclick = () => fileInp.click();
-        bgReset.onclick = () => { state.bgImg = null; fileInp.value = ''; bgReset.style.display = 'none'; bgBtn.textContent = '🖼️ Свой фон (фото из галереи)'; refreshStudio(); };
+        bgReset.onclick = () => { state.bgImg = null; fileInp.value = ''; bgReset.style.display = 'none'; setActivePresetThumb('cosmos'); bgBtn.textContent = '🖼️ Свой фон (фото из галереи)'; refreshStudio(); };
         fileInp.onchange = (e) => {
             const file = e.target.files?.[0];
             if (!file) return;
             const reader = new FileReader();
             reader.onload = (ev) => {
                 const img = new Image();
-                img.onload = () => { state.bgImg = img; bgReset.style.display = 'block'; bgBtn.textContent = '✅ Свой фон загружен'; refreshStudio(); };
+                img.onload = () => { state.bgImg = img; bgReset.style.display = 'block'; setActivePresetThumb(''); bgBtn.textContent = '✅ Свой фон загружен'; refreshStudio(); };
                 img.src = ev.target.result;
             };
             reader.readAsDataURL(file);
         };
+            const SIDE_PRESETS = [
+            { id: 'cosmos', url: '', thumb: 'radial-gradient(circle,#2e1065,#06050c)', icon: '🌌' },
+            { id: 'bg1', url: 'bg/bg1.jpg?v=1' },
+            { id: 'bg2', url: 'bg/bg2.jpg?v=1' },
+            { id: 'bg3', url: 'bg/bg3.jpg?v=1' },
+            { id: 'bg4', url: 'bg/bg4.jpg?v=1' },
+            { id: 'bg5', url: 'bg/bg5.jpg?v=1' }
+        ];
+
+        function setActivePresetThumb(activeId) {
+            document.querySelectorAll('.sigil-side-bg-btn').forEach(btn => {
+                const isAct = btn.dataset.bgid === activeId;
+                btn.style.border = isAct ? '2px solid #ffe066' : '1px solid rgba(255,255,255,0.22)';
+                btn.style.boxShadow = isAct ? '0 0 14px rgba(255,224,102,0.55)' : 'none';
+                btn.style.transform = isAct ? 'scale(1.08)' : 'scale(1)';
+                const badge = btn.querySelector('.sigil-bg-check');
+                if (badge) badge.style.display = isAct ? 'flex' : 'none';
+            });
+        }
+
+        const leftCol = document.getElementById('studio-bgs-left');
+        const rightCol = document.getElementById('studio-bgs-right');
+        SIDE_PRESETS.forEach((pr, idx) => {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'sigil-side-bg-btn';
+            btn.dataset.bgid = pr.id;
+            btn.style.cssText = 'position:relative;width:48px;height:48px;border-radius:12px;padding:0;cursor:pointer;transition:all 0.2s ease;background-size:cover;background-position:center;display:flex;align-items:center;justify-content:center;font-size:18px;' +
+                (pr.url ? `background-image:url('${pr.url}');` : `background:${pr.thumb};`);
+            if (pr.icon) btn.textContent = pr.icon;
+
+            const check = document.createElement('span');
+            check.className = 'sigil-bg-check';
+            check.textContent = '✓';
+            check.style.cssText = 'position:absolute;top:-5px;right:-5px;width:17px;height:17px;border-radius:50%;background:#ffe066;color:#090710;font-size:11px;font-weight:bold;display:none;align-items:center;justify-content:center;box-shadow:0 2px 6px rgba(0,0,0,0.8);';
+            btn.appendChild(check);
+
+            btn.onclick = () => {
+                setActivePresetThumb(pr.id);
+                if (!pr.url) {
+                    state.bgImg = null;
+                    fileInp.value = '';
+                    bgReset.style.display = 'none';
+                    bgBtn.textContent = '🖼️ Свой фон (фото из галереи)';
+                    refreshStudio();
+                    return;
+                }
+                const img = new Image();
+                img.crossOrigin = 'anonymous';
+                img.onload = () => {
+                    state.bgImg = img;
+                    bgReset.style.display = 'block';
+                    bgBtn.textContent = '🖼️ Свой фон (фото из галереи)';
+                    refreshStudio();
+                };
+                img.src = pr.url;
+            };
+
+            (idx < 3 ? leftCol : rightCol).appendChild(btn);
+        });
+        setActivePresetThumb('cosmos');
 
         document.getElementById('sigil-studio-close').onclick = () => studio.remove();
 
