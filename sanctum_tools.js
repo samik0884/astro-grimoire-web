@@ -429,7 +429,7 @@
         studio.innerHTML = `
             <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;white-space:nowrap;flex-shrink:0;">
                 <button type="button" id="sigil-studio-close" style="padding:7px 12px;border-radius:10px;background:rgba(255,255,255,0.06);border:1px solid rgba(226,194,117,0.35);color:#ffe066;font-size:12.5px;font-weight:bold;cursor:pointer;">← Назад</button>
-                <span style="color:#ffe066;font-family:'Philosopher',serif;font-size:15px;font-weight:bold;">🔯 Мастерская Сигил</span>
+                <span style="color:#ffe066;font-family:'Philosopher',serif;font-size:15px;font-weight:bold;">🧿 Мастерская Сигил</span>
                 <button type="button" id="sigil-studio-help" style="padding:6px 10px;border-radius:10px;background:rgba(167,139,250,0.14);border:1px solid rgba(167,139,250,0.45);color:#e9d5ff;font-size:11.5px;font-weight:bold;cursor:pointer;">📖 Справочник</button>
 
             </div>
@@ -457,7 +457,7 @@
                     <input id="studio-date-inp" type="date" value="${defaultDate}" style="display:none;flex:1;height:38px;padding:0 8px;background:#0d0a14;color:#fff;border:1px solid rgba(226,194,117,0.4);border-radius:11px;font-size:12.5px;">
                 </div>
                 <div id="studio-express-styles" style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px;">
-                    <button type="button" data-st="sigil" style="padding:7px 4px;border-radius:9px;border:1px solid #ffe066;background:rgba(226,194,117,0.2);color:#ffe066;font-size:11px;font-weight:bold;cursor:pointer;">🔯 Сигила</button>
+                    <button type="button" data-st="sigil" style="padding:7px 4px;border-radius:9px;border:1px solid #ffe066;background:rgba(226,194,117,0.2);color:#ffe066;font-size:11px;font-weight:bold;cursor:pointer;">🧿 Сигила</button>
                     <button type="button" data-st="runes" style="padding:7px 4px;border-radius:9px;border:1px solid rgba(255,255,255,0.15);background:#0d0a14;color:#cbd5e1;font-size:11px;cursor:pointer;">ᚠ Руны</button>
                     <button type="button" data-st="mandala" style="padding:7px 4px;border-radius:9px;border:1px solid rgba(255,255,255,0.15);background:#0d0a14;color:#cbd5e1;font-size:11px;cursor:pointer;">🌸 Мандала</button>
                     <button type="button" data-st="glyph" style="padding:7px 4px;border-radius:9px;border:1px solid rgba(255,255,255,0.15);background:#0d0a14;color:#cbd5e1;font-size:11px;cursor:pointer;">🪐 Глиф</button>
@@ -695,7 +695,7 @@
                 b.innerHTML = [
                     '<div style="display:flex;flex-direction:column;gap:12px;font-size:13px;line-height:1.55;color:#cbd5e1;text-align:left;">',
                     '  <div style="background:rgba(226,194,117,0.08);border:1px solid rgba(226,194,117,0.3);border-radius:12px;padding:10px 12px;">',
-                    '    <div style="color:#ffe066;font-weight:bold;margin-bottom:4px;">🔯 Что такое Сигила и Талисман?</div>',
+                    '    <div style="color:#ffe066;font-weight:bold;margin-bottom:4px;">🧿 Что такое Сигила и Талисман?</div>',
                     '    Это индивидуальный графический ключ, зашифрованный из букв твоего имени, даты рождения и выбранного намерения. Установленный на экран блокировки телефона, он работает как визуальный якорь фокуса и личный оберег.',
                     '  </div>',
                     '  <div style="background:rgba(167,139,250,0.08);border:1px solid rgba(167,139,250,0.3);border-radius:12px;padding:10px 12px;">',
@@ -731,7 +731,7 @@
                     const ans = await res.json();
                     if (ans.status === 'ok') {
                         sendBtn.textContent = '✅ Обои отправлены в чат бота!';
-                        alert('🔯 Персональные обои 1080×1920 отправлены вам в личный чат с ботом без сжатия!');
+                        alert('🧿 Персональные обои 1080×1920 отправлены вам в личный чат с ботом без сжатия!');
                         setTimeout(() => { sendBtn.disabled = false; sendBtn.textContent = '📲 Отправить обои в чат бота (1080×1920)'; }, 3000);
                         return;
                     }
@@ -830,7 +830,7 @@
         sigilCard.id = 'bento-sigil-card';
         sigilCard.className = 'astro-fx-tile';
         sigilCard.style.cssText = 'background:linear-gradient(155deg,rgba(28,20,48,0.95),rgba(11,8,20,0.98));border:1px solid rgba(226,194,117,0.45);border-radius:16px;padding:10px 8px;display:flex;flex-direction:column;align-items:center;justify-content:space-between;cursor:pointer;text-align:center;';
-                sigilCard.innerHTML = '<span style="color:#ffe066;font-family:\'Philosopher\',serif;font-size:12px;font-weight:bold;">🔯 Талисман Дня</span><canvas id="bento-mini-sigil" style="width:74px;height:132px;border-radius:10px;border:1px solid rgba(226,194,117,0.55);margin:6px 0;box-shadow:0 4px 14px rgba(0,0,0,0.7);"></canvas><span style="color:#a78bfa;font-size:10.5px;font-weight:bold;">Создать обои →</span>';
+                sigilCard.innerHTML = '<span style="color:#ffe066;font-family:\'Philosopher\',serif;font-size:12px;font-weight:bold;">🧿 Талисман Дня</span><canvas id="bento-mini-sigil" style="width:74px;height:132px;border-radius:10px;border:1px solid rgba(226,194,117,0.55);margin:6px 0;box-shadow:0 4px 14px rgba(0,0,0,0.7);"></canvas><span style="color:#a78bfa;font-size:10.5px;font-weight:bold;">Создать обои →</span>';
 
         sigilCard.onclick = () => window.openSigilGeneratorTool('express');
 
@@ -844,7 +844,7 @@
             twoColGrid.append(leftStack, sigilCard);
         } else {
             sigilCard.style.flexDirection = 'row'; sigilCard.style.padding = '12px 14px'; sigilCard.style.marginTop = '10px'; sigilCard.style.textAlign = 'left';
-            sigilCard.innerHTML = `<div style="flex:1;padding-right:10px;"><div style="color:#ffe066;font-family:'Philosopher',serif;font-size:14.5px;font-weight:bold;">🔯 Твой Талисман Дня готов</div><div style="color:#cbd5e1;font-size:11.5px;margin-top:4px;line-height:1.35;">Создай персональные обои 1080×1920 на имя <b>${uName}</b> прямо сейчас</div><div style="color:#a78bfa;font-size:11.5px;font-weight:bold;margin-top:6px;">Открыть Мастерскую →</div></div><canvas id="bento-mini-sigil" style="width:68px;height:120px;border-radius:10px;border:1px solid #e2c275;flex-shrink:0;"></canvas>`;
+            sigilCard.innerHTML = `<div style="flex:1;padding-right:10px;"><div style="color:#ffe066;font-family:'Philosopher',serif;font-size:14.5px;font-weight:bold;">🧿 Твой Талисман Дня готов</div><div style="color:#cbd5e1;font-size:11.5px;margin-top:4px;line-height:1.35;">Создай персональные обои 1080×1920 на имя <b>${uName}</b> прямо сейчас</div><div style="color:#a78bfa;font-size:11.5px;font-weight:bold;margin-top:6px;">Открыть Мастерскую →</div></div><canvas id="bento-mini-sigil" style="width:68px;height:120px;border-radius:10px;border:1px solid #e2c275;flex-shrink:0;"></canvas>`;
 
             core.appendChild(sigilCard);
         }
