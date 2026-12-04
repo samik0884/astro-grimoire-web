@@ -527,7 +527,7 @@
             style: 'sigil',
             method: 'rosecross',
             metal: 'gold',
-            finish: 'jewelry',
+            finish: 'neon',
             name: defaultName,
             goal: 'protect',
             birthDate: defaultDate,
@@ -645,7 +645,7 @@
                 ? ('🏛️ Вечная формула: ' + info.formulaLetters.join(' → ') + planetTxt)
                 : ('⚡ Управитель суток: ' + dayInfo.name + ' • Обновляется ежедневно');
             const miniCv = document.getElementById('bento-mini-sigil');
-            if (miniCv) render3DTalismanCanvas(miniCv, { mode: 'express', style: 'sigil', name: state.name, goal: 'protect', dayInfo });
+            if (miniCv) render3DTalismanCanvas(miniCv, { mode: 'express', style: 'sigil', finish: 'neon', name: state.name, goal: 'protect', dayInfo });
         }
 
 
@@ -841,7 +841,8 @@
             fb.onclick = () => setActiveFinish(f.id);
             leftCol.appendChild(fb);
         });
-        setActiveFinish('jewelry');
+        setActiveFinish('neon');
+
 
 
 
@@ -1018,7 +1019,7 @@
         }
 
         const miniCv = document.getElementById('bento-mini-sigil');
-        if (miniCv) render3DTalismanCanvas(miniCv, { mode: 'express', style: 'sigil', name: uName, goal: 'protect', dayInfo });
+        if (miniCv) render3DTalismanCanvas(miniCv, { mode: 'express', style: 'sigil', finish: 'neon', name: uName, goal: 'protect', dayInfo });
     }
 
     setInterval(mountMyDayBentoSigil, 800);
