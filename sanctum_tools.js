@@ -767,8 +767,14 @@
                 const ans = await res.json();
                 if (ans.status === 'ok' && ans.prepared_id) {
                     window.Telegram.WebApp.shareMessage(ans.prepared_id, (sent) => {
-                        if (sent) alert('🎁 Талисман успешно отправлен другу!');
+                        if (sent) {
+                            giftRecipientName = '';
+                            shareFriendBtn.textContent = '🎁 Отправить другу';
+                            alert('🎁 Талисман успешно отправлен другу!');
+                        }
                     });
+                
+
                 } else {
                     alert('❌ Не удалось подготовить отправку.');
                 }
