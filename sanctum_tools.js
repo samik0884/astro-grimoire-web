@@ -26,6 +26,7 @@
         buildFn(body);
         sheet.classList.add('active');
         sheet.style.display = 'flex';
+        sheet.style.zIndex = '100070';
     }
 
     function hashSeed(s) {
@@ -368,11 +369,13 @@
             <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
                 <button type="button" id="sigil-studio-close" style="padding:7px 12px;border-radius:10px;background:rgba(255,255,255,0.06);border:1px solid rgba(226,194,117,0.35);color:#ffe066;font-size:12.5px;font-weight:bold;cursor:pointer;">← Назад</button>
                 <span style="color:#ffe066;font-family:'Philosopher',serif;font-size:15px;font-weight:bold;">🔯 Мастерская Сигил</span>
-                <span style="font-size:11px;color:#a78bfa;border:1px solid rgba(167,139,250,0.35);padding:3px 8px;border-radius:12px;">3D Depth</span>
+                <button type="button" id="sigil-studio-help" style="padding:6px 10px;border-radius:10px;background:rgba(167,139,250,0.14);border:1px solid rgba(167,139,250,0.45);color:#e9d5ff;font-size:11.5px;font-weight:bold;cursor:pointer;">📖 Справочник</button>
+
             </div>
             <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;background:rgba(13,10,20,0.85);padding:4px;border-radius:12px;border:1px solid rgba(226,194,117,0.28);margin-bottom:10px;">
-                <button type="button" data-smode="express" style="padding:8px 6px;border-radius:9px;border:none;background:linear-gradient(135deg,#e2c275,#b89343);color:#090710;font-weight:bold;font-size:12px;cursor:pointer;">⚡ Экспресс (На сегодня)</button>
-                <button type="button" data-smode="master" style="padding:8px 6px;border-radius:9px;border:none;background:transparent;color:#cbd5e1;font-weight:bold;font-size:12px;cursor:pointer;">🏛️ На всю жизнь</button>
+                <button type="button" data-smode="express" style="padding:8px 6px;border-radius:9px;border:none;background:linear-gradient(135deg,#e2c275,#b89343);color:#090710;font-weight:bold;font-size:12px;cursor:pointer;">⚡ Талисман Дня</button>
+<button type="button" data-smode="master" style="padding:8px 6px;border-radius:9px;border:none;background:transparent;color:#cbd5e1;font-weight:bold;font-size:12px;cursor:pointer;">👑 Код Судьбы</button>
+
             </div>
             <div style="display:flex;justify-content:center;align-items:center;gap:12px;margin:4px 0 10px 0;">
                 <div id="studio-bgs-left" style="display:flex;flex-direction:column;gap:12px;"></div>
@@ -407,7 +410,8 @@
                     <button type="button" id="studio-bg-btn" style="flex:1;padding:8px;border-radius:10px;background:rgba(167,139,250,0.14);border:1px solid rgba(167,139,250,0.4);color:#c4b5fd;font-size:12px;cursor:pointer;">🖼️ Свой фон (фото из галереи)</button>
                     <button type="button" id="studio-bg-reset" style="display:none;padding:8px 12px;border-radius:10px;background:rgba(239,68,68,0.14);border:1px solid rgba(239,68,68,0.4);color:#fca5a5;font-size:12px;cursor:pointer;">✖ Космос</button>
                 </div>
-                <button type="button" id="studio-send-btn" class="main-gold-btn" style="width:100%;padding:12px;border-radius:12px;font-size:13.5px;margin-top:2px;">📲 Отправить 3D-обои в чат бота (1080×1920)</button>
+                <button type="button" id="studio-send-btn" class="main-gold-btn" style="width:100%;padding:12px;border-radius:12px;font-size:13.5px;margin-top:2px;">📲 Отправить обои в чат бота (1080×1920)</button>
+
             </div>
         `;
         document.body.appendChild(studio);
@@ -587,13 +591,39 @@
      
         
         document.getElementById('sigil-studio-close').onclick = () => studio.remove();
+        document.getElementById('sigil-studio-help').onclick = () => {
+            openModal('📖 Справочник по Талисманам', (b) => {
+                b.innerHTML = [
+                    '<div style="display:flex;flex-direction:column;gap:12px;font-size:13px;line-height:1.55;color:#cbd5e1;text-align:left;">',
+                    '  <div style="background:rgba(226,194,117,0.08);border:1px solid rgba(226,194,117,0.3);border-radius:12px;padding:10px 12px;">',
+                    '    <div style="color:#ffe066;font-weight:bold;margin-bottom:4px;">🔯 Что такое Сигила и Талисман?</div>',
+                    '    Это индивидуальный графический ключ, зашифрованный из букв твоего имени, даты рождения и выбранного намерения. Установленный на экран блокировки телефона, он работает как визуальный якорь фокуса и личный оберег.',
+                    '  </div>',
+                    '  <div style="background:rgba(167,139,250,0.08);border:1px solid rgba(167,139,250,0.3);border-radius:12px;padding:10px 12px;">',
+                    '    <div style="color:#c4b5fd;font-weight:bold;margin-bottom:4px;">⚡ В чём разница двух режимов?</div>',
+                    '    • <b>Талисман Дня</b> — создаётся под конкретную задачу здесь и сейчас (Защита, Достаток, Любовь, Ясность) с учётом планеты текущих суток.<br>',
+                    '    • <b>Код Судьбы</b> — постоянная печать личности, которая рассчитывается один раз по неизменным согласным имени и дате рождения.',
+                    '  </div>',
+                    '  <div style="background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.12);border-radius:12px;padding:10px 12px;">',
+                    '    <div style="color:#ffe066;font-weight:bold;margin-bottom:4px;">✨ 4 стиля и 2 традиции расчёта</div>',
+                    '    • <b>Сигила</b> — классическая линейная печать намерения.<br>',
+                    '    • <b>Руны</b> — скандинавская вязь-гальдрастав на единой оси.<br>',
+                    '    • <b>Мандала</b> — симметричный «Цветок Жизни» для гармонии.<br>',
+                    '    • <b>Глиф</b> — минималистичный астро-штамп личности.<br>',
+                    '    • <b>Роза и Крест / Магический квадрат</b> — древние герметические способы перевода букв и чисел в геометрию.',
+                    '  </div>',
+                    '</div>'
+                ].join('');
+            });
+        };
+
 
         const sendBtn = document.getElementById('studio-send-btn');
         sendBtn.onclick = async () => {
             const userId = window.getGrimoireUserId ? window.getGrimoireUserId() : 0;
             const dataUrl = cv.toDataURL('image/jpeg', 0.92);
             if (userId > 0) {
-                sendBtn.disabled = true; sendBtn.textContent = '⏳ Отправляем 3D-обои в Telegram...';
+                sendBtn.disabled = true; sendBtn.textContent = '⏳ Отправляем обои в Telegram...';
                 try {
                     const res = await fetch('/api/v1/oracle/send-sigil', {
                         method: 'POST', headers: { 'Content-Type': 'application/json' },
@@ -601,18 +631,19 @@
                     });
                     const ans = await res.json();
                     if (ans.status === 'ok') {
-                        sendBtn.textContent = '✅ 3D-обои отправлены в чат бота!';
-                        alert('🔯 3D-обои 1080×1920 отправлены вам в личный чат с ботом без сжатия! При установке на экран блокировки включится эффект глубины.');
-                        setTimeout(() => { sendBtn.disabled = false; sendBtn.textContent = '📲 Отправить 3D-обои в чат бота (1080×1920)'; }, 3000);
+                        sendBtn.textContent = '✅ Обои отправлены в чат бота!';
+                        alert('🔯 Персональные обои 1080×1920 отправлены вам в личный чат с ботом без сжатия!');
+                        setTimeout(() => { sendBtn.disabled = false; sendBtn.textContent = '📲 Отправить обои в чат бота (1080×1920)'; }, 3000);
                         return;
                     }
                 } catch (e) {}
-                sendBtn.disabled = false; sendBtn.textContent = '📲 Отправить 3D-обои в чат бота (1080×1920)';
+                sendBtn.disabled = false; sendBtn.textContent = '📲 Отправить обои в чат бота (1080×1920)';
             }
             const link = document.createElement('a');
-            link.download = 'sigil_3d_' + new Date().toISOString().split('T')[0] + '.jpg';
+            link.download = 'talisman_' + new Date().toISOString().split('T')[0] + '.jpg';
             link.href = dataUrl; link.click();
         };
+
 
         setStudioMode(state.mode);
     };
@@ -629,7 +660,8 @@
         sigilCard.id = 'bento-sigil-card';
         sigilCard.className = 'astro-fx-tile';
         sigilCard.style.cssText = 'background:linear-gradient(155deg,rgba(28,20,48,0.95),rgba(11,8,20,0.98));border:1px solid rgba(226,194,117,0.45);border-radius:16px;padding:10px 8px;display:flex;flex-direction:column;align-items:center;justify-content:space-between;cursor:pointer;text-align:center;';
-        sigilCard.innerHTML = '<span style="color:#ffe066;font-family:\'Philosopher\',serif;font-size:12px;font-weight:bold;">🔯 Сигила Дня</span><canvas id="bento-mini-sigil" style="width:74px;height:132px;border-radius:10px;border:1px solid rgba(226,194,117,0.55);margin:6px 0;box-shadow:0 4px 14px rgba(0,0,0,0.7);"></canvas><span style="color:#a78bfa;font-size:10.5px;font-weight:bold;">Открыть 3D →</span>';
+                sigilCard.innerHTML = '<span style="color:#ffe066;font-family:\'Philosopher\',serif;font-size:12px;font-weight:bold;">🔯 Талисман Дня</span><canvas id="bento-mini-sigil" style="width:74px;height:132px;border-radius:10px;border:1px solid rgba(226,194,117,0.55);margin:6px 0;box-shadow:0 4px 14px rgba(0,0,0,0.7);"></canvas><span style="color:#a78bfa;font-size:10.5px;font-weight:bold;">Создать обои →</span>';
+
         sigilCard.onclick = () => window.openSigilGeneratorTool('express');
 
         const twoColGrid = Array.from(core.querySelectorAll('div')).find(d => d.children.length === 2 && getComputedStyle(d).display === 'grid' && d.offsetHeight > 110 && d.offsetHeight < 240);
@@ -642,7 +674,8 @@
             twoColGrid.append(leftStack, sigilCard);
         } else {
             sigilCard.style.flexDirection = 'row'; sigilCard.style.padding = '12px 14px'; sigilCard.style.marginTop = '10px'; sigilCard.style.textAlign = 'left';
-            sigilCard.innerHTML = `<div style="flex:1;padding-right:10px;"><div style="color:#ffe066;font-family:'Philosopher',serif;font-size:14.5px;font-weight:bold;">🔯 Твоя 3D-Сигила Дня готова</div><div style="color:#cbd5e1;font-size:11.5px;margin-top:4px;line-height:1.35;">Создай персональные 3D-обои 1080×1920 с эффектом глубины на имя <b>${uName}</b> прямо сейчас</div><div style="color:#a78bfa;font-size:11.5px;font-weight:bold;margin-top:6px;">Открыть Мастерскую →</div></div><canvas id="bento-mini-sigil" style="width:68px;height:120px;border-radius:10px;border:1px solid #e2c275;flex-shrink:0;"></canvas>`;
+            sigilCard.innerHTML = `<div style="flex:1;padding-right:10px;"><div style="color:#ffe066;font-family:'Philosopher',serif;font-size:14.5px;font-weight:bold;">🔯 Твой Талисман Дня готов</div><div style="color:#cbd5e1;font-size:11.5px;margin-top:4px;line-height:1.35;">Создай персональные обои 1080×1920 на имя <b>${uName}</b> прямо сейчас</div><div style="color:#a78bfa;font-size:11.5px;font-weight:bold;margin-top:6px;">Открыть Мастерскую →</div></div><canvas id="bento-mini-sigil" style="width:68px;height:120px;border-radius:10px;border:1px solid #e2c275;flex-shrink:0;"></canvas>`;
+
             core.appendChild(sigilCard);
         }
 
