@@ -175,55 +175,255 @@ document.addEventListener('DOMContentLoaded', () => {
             ].join('');
             dailySection.appendChild(retroDiv);
 
-            const renderBeauty = () => {
-                const val = document.getElementById('beauty-date-inp')?.value || todayStr;
-                const baseDate = new Date(val + 'T12:00:00');
-                const b = calcBeautyForDate(baseDate);
-                let weekRows = '';
+            const ZODIAC_BEAUTY = {
+                'Овен': 'Луна в Овне: избегайте агрессивных процедур и горячей укладки, лучше лёгкий массаж головы.',
+                'Телец': 'Луна в Тельце: прекрасное время для питательных масок, ухода за шеей и стойкого окрашивания.',
+                'Близнецы': 'Луна в Близнецах: волосы после стрижки будут лёгкими и воздушными, удачны смелые формы.',
+                'Рак': 'Луна в Раке: волосы становятся непослушными — стрижку лучше перенести, займитесь увлажнением.',
+                'Лев': 'Луна во Льве: королевский день для пышной причёски, густоты волос и яркого преображения.',
+                'Дева': 'Луна в Деве: эталонный день для точной стрижки, маникюра и лечебного ухода — форма держится долго.',
+                'Весы': 'Луна в Весах: идеальная гармония для смены имиджа, эстетики лица и деликатного тонирования.',
+                'Скорпион': 'Луна в Скорпионе: кожа чувствительна — откажитесь от травмирующих чисток, сделайте детокс.',
+                'Стрелец': 'Луна в Стрельце: хорошо ложатся натуральные оттенки и спа-процедуры для тела.',
+                'Козерог': 'Луна в Козероге: лучшее время для укрепления ногтей, корней волос и структурного ухода.',
+                'Водолей': 'Луна в Водолее: день экспериментов с цветом, но классическую стрижку лучше отложить.',
+                'Рыбы': 'Луна в Рыбах: повышенная чувствительность кожи головы — отложите ножницы и химическое окрашивание.'
+            };
+
+            function buildProBeauty(lunarDay, isWaxing, posStr, symbolStr) {
+                const goodDays = "5,6,8,11,13,14,19,21,22,23,26,27,28".split(",").map(Number);
+                const badDays = "1,2,4,9,12,15,18,20,25,29".split(",").map(Number);
                 const moneyDays = "5,13,14,21,27".split(",").map(Number);
-                for (let i = 1; i <= 7; i++) {
-                    const nextD = new Date(baseDate.getTime() + i * 86400000);
-                    const nb = calcBeautyForDate(nextD);
-                    const dLabel = nextD.toLocaleDateString('ru-RU', { day: '2-digit', month: '2-digit', weekday: 'short' });
-                    const moneyTag = moneyDays.includes(nb.lunarDay) ? ' <span style="color:#ffe066;font-size:11px;">• 💰 Денежный</span>' : '';
-                    weekRows += '<div style="display:flex; justify-content:space-between; align-items:center; padding:8px 0; border-bottom:1px solid rgba(255,255,255,0.06); font-size:12.5px;"><span style="color:#cbd5e1;">' + dLabel + ' (' + nb.lunarDay + ' л.д.)' + moneyTag + '</span><span style="color:' + nb.color + '; font-weight:bold;">' + nb.status + '</span></div>';
+
+                const signName = Object.keys(ZODIAC_BEAUTY).find(z => (posStr || '').includes(z)) || '';
+                const signHint = signName ? ZODIAC_BEAUTY[signName] : '';
+
+                let status = 'Нейтральный день', color = '#e2c275';
+                let hairNote = 'Подходит для лёгкого освежения кончиков без радикальной смены длины.';
+                if (goodDays.includes(lunarDay)) {
+                    status = 'Благоприятно'; color = '#10b981';
+                    hairNote = isWaxing
+                        ? 'Сильный день роста: стрижка ускорит рост волос, укрепит корни и усилит личную харизму.'
+                        : 'Отличный день для чёткой формы: стрижка сделает волосы плотнее и послушнее.';
+                } else if (badDays.includes(lunarDay)) {
+                    status = 'Не рекомендуется'; color = '#ef4444';
+                    hairNote = 'Энергия Луны нестабильна: отложите ножницы, чтобы не потерять тонус; лучше сделайте маску.';
                 }
 
-                document.getElementById('beauty-result-box').innerHTML = [
-                    '<div style="background: rgba(22, 18, 36, 0.85); border: 1px solid ' + b.color + '; border-radius: 16px; padding: 16px; margin-bottom: 12px;">',
-                    '<div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;"><span style="color:#e2c275; font-weight:bold; font-size:15px;">🌖 ' + b.lunarDay + '-й Лунный день (' + (b.isWaxing ? 'Растущая' : 'Убывающая') + ')</span>',
-                    '<span style="background:' + b.color + '22; color:' + b.color + '; border:1px solid ' + b.color + '; padding:3px 10px; border-radius:20px; font-size:11.5px; font-weight:bold;">' + b.status + '</span></div>',
-                    '<p style="color:#f3e8ff; font-size:13.5px; margin:0 0 8px 0;">✂️ <b>Стрижка:</b> ' + b.hairNote + '</p>',
-                    '<p style="color:#cbd5e1; font-size:13px; margin:0 0 8px 0;">🎨 <b>Окрашивание:</b> ' + b.colorNote + '</p>',
-                    '<p style="color:#cbd5e1; font-size:13px; margin:0;">✨ <b>Уход за кожей:</b> ' + b.skinNote + '</p></div>',
-                    '<div style="background: rgba(15, 11, 28, 0.65); border: 1px solid rgba(226,194,117,0.2); border-radius: 14px; padding: 14px;"><div style="color:#e2c275; font-weight:bold; font-size:13.5px; margin-bottom:6px;">📅 Прогноз стрижек на 7 дней вперёд</div>' + weekRows + '</div>'
-                ].join('');
+                const colorNote = isWaxing
+                    ? 'Пигмент ложится ровно и глубоко, оттенок надолго сохранит блеск.'
+                    : 'Подходит для мягкого тонирования, смывки и восстановления структуры.';
+                const nailsNote = goodDays.includes(lunarDay)
+                    ? 'Идеально для маникюра, педикюра и укрепления ногтевой пластины.'
+                    : 'Лучше ограничиться гигиеническим уходом и питательным маслом для кутикулы.';
+                const skinNote = isWaxing
+                    ? 'Фаза накопления: кожа активно впитывает увлажняющие сыворотки, коллаген и витамины.'
+                    : 'Фаза очищения: лучшее время для пилингов, глубокой чистки и лимфодренажа.';
+
+                return {
+                    lunarDay, isWaxing, status, color, hairNote, colorNote, nailsNote, skinNote,
+                    signName, signHint, symbolStr, isMoney: moneyDays.includes(lunarDay)
+                };
+            }
+            const renderBeauty = async () => {
+                const inp = document.getElementById('beauty-date-inp');
+                const val = inp?.value || todayStr;
+                const nowLocal = new Date();
+                const isToday = val === nowLocal.toLocaleDateString('en-CA');
+                const hh = String(nowLocal.getHours()).padStart(2, '0');
+                const mm = String(nowLocal.getMinutes()).padStart(2, '0');
+                const timeParam = isToday ? `${hh}:${mm}` : '12:00';
+                const baseDate = new Date(val + 'T' + timeParam + ':00');
+
+                const paintUI = (daysArr) => {
+                    const first = daysArr[0];
+                    const b = buildProBeauty(first.lunar_day, first.is_waxing, first.position, first.symbol);
+                    const bestNext = daysArr.slice(1).find(d => "5,6,8,11,13,14,19,21,22,23,26,27,28".split(",").map(Number).includes(d.lunar_day));
+
+                    let weekRows = '';
+                    for (let i = 1; i < daysArr.length; i++) {
+                        const item = daysArr[i];
+                        const nextD = new Date(item.date + 'T12:00:00');
+                        const nb = buildProBeauty(item.lunar_day, item.is_waxing, item.position, item.symbol);
+                        const dLabel = nextD.toLocaleDateString('ru-RU', { day: '2-digit', month: '2-digit', weekday: 'short' });
+                        const moneyTag = nb.isMoney ? ' <span style="color:#ffe066;font-size:10.5px;">• 💰 Денежная</span>' : '';
+                        const signTag = nb.signName ? ` <span style="color:#94a3b8;font-size:11px;">(${nb.signName})</span>` : '';
+                        weekRows += `<div class="beauty-week-row" data-bdate="${item.date}" style="display:flex;justify-content:space-between;align-items:center;padding:9px 4px;border-bottom:1px solid rgba(255,255,255,0.06);font-size:12.5px;cursor:pointer;">` +
+                            `<span style="color:#e2e8f0;">${dLabel} • <b>${nb.lunarDay} л.д.</b>${signTag}${moneyTag}</span>` +
+                            `<span style="color:${nb.color};font-weight:bold;">${nb.status} ➔</span></div>`;
+                    }
+
+                    const navBtns = `<div style="display:flex;gap:8px;margin-bottom:12px;">` +
+                        `<button type="button" id="beauty-go-today" style="flex:1;padding:8px;border-radius:10px;background:rgba(226,194,117,0.1);border:1px solid rgba(226,194,117,0.3);color:#e2c275;font-size:11.5px;font-weight:bold;cursor:pointer;">📅 Сегодня</button>` +
+                        (bestNext ? `<button type="button" id="beauty-go-best" data-best="${bestNext.date}" style="flex:1.3;padding:8px;border-radius:10px;background:rgba(16,185,129,0.14);border:1px solid rgba(16,185,129,0.4);color:#34d399;font-size:11.5px;font-weight:bold;cursor:pointer;">✨ Ближайший лучший (${new Date(bestNext.date + 'T12:00:00').toLocaleDateString('ru-RU', {day:'2-digit',month:'2-digit'})})</button>` : '') +
+                        `</div>`;
+
+                    const metaBadges = [
+                        `<span style="background:rgba(167,139,250,0.14);border:1px solid rgba(167,139,250,0.35);color:#c4b5fd;padding:2px 8px;border-radius:8px;font-size:11px;">${b.isWaxing ? '🌒 Растущая Луна' : '🌘 Убывающая Луна'}</span>`,
+                        b.signName ? `<span style="background:rgba(226,194,117,0.12);border:1px solid rgba(226,194,117,0.3);color:#ffe066;padding:2px 8px;border-radius:8px;font-size:11px;">♉ Луна в знаке: ${b.signName}</span>` : '',
+                        b.isMoney ? `<span style="background:rgba(250,204,21,0.15);border:1px solid rgba(250,204,21,0.4);color:#fde047;padding:2px 8px;border-radius:8px;font-size:11px;">💰 Денежная стрижка</span>` : ''
+                    ].filter(Boolean).join(' ');
+
+                    const box = document.getElementById('beauty-result-box');
+                    box.innerHTML = navBtns + [
+                        `<div style="background:linear-gradient(155deg,rgba(24,19,40,0.94),rgba(13,10,22,0.98));border:1px solid ${b.color};border-radius:16px;padding:16px;margin-bottom:12px;">`,
+                        `<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">`,
+                        `<span style="color:#ffe066;font-weight:bold;font-size:15.5px;">🌖 ${b.lunarDay}-й Лунный день${b.symbolStr ? ' «' + b.symbolStr + '»' : ''}</span>`,
+                        `<span style="background:${b.color}22;color:${b.color};border:1px solid ${b.color};padding:3px 10px;border-radius:20px;font-size:11.5px;font-weight:bold;">${b.status}</span></div>`,
+                        `<div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px;">${metaBadges}</div>`,
+                        b.signHint ? `<div style="background:rgba(255,255,255,0.04);border-left:3px solid #a78bfa;padding:8px 10px;border-radius:8px;color:#e9d5ff;font-size:12px;margin-bottom:12px;line-height:1.4;">✨ ${b.signHint}</div>` : '',
+                        `<p style="color:#f3e8ff;font-size:13px;margin:0 0 8px 0;line-height:1.45;">✂️ <b>Стрижка и форма:</b> ${b.hairNote}</p>`,
+                        `<p style="color:#cbd5e1;font-size:12.5px;margin:0 0 8px 0;line-height:1.45;">🎨 <b>Окрашивание:</b> ${b.colorNote}</p>`,
+                        `<p style="color:#cbd5e1;font-size:12.5px;margin:0 0 8px 0;line-height:1.45;">💅 <b>Маникюр и уход:</b> ${b.nailsNote}</p>`,
+                        `<p style="color:#cbd5e1;font-size:12.5px;margin:0;line-height:1.45;">🧖‍♀️ <b>Кожа и тело:</b> ${b.skinNote}</p></div>`,
+                        `<div style="background:rgba(15,11,28,0.72);border:1px solid rgba(226,194,117,0.22);border-radius:14px;padding:14px;"><div style="color:#e2c275;font-weight:bold;font-size:13.5px;margin-bottom:6px;">📅 Прогноз на 7 дней (нажмите на дату для разбора)</div>${weekRows}</div>`
+                    ].join('');
+
+                    document.getElementById('beauty-go-today')?.addEventListener('click', () => { if (inp) { inp.value = nowLocal.toLocaleDateString('en-CA'); renderBeauty(); } });
+                    document.getElementById('beauty-go-best')?.addEventListener('click', (e) => { if (inp) { inp.value = e.currentTarget.dataset.best; renderBeauty(); } });
+                    box.querySelectorAll('.beauty-week-row').forEach(row => {
+                        row.onclick = () => { if (inp) { inp.value = row.dataset.bdate; renderBeauty(); } };
+                    });
+                };
+
+                // Если выбрано «Сегодня», сначала подхватываем точную цифру прямо из верхней шапки, чтобы не было скачка!
+                const headerBadge = document.getElementById('astroMoonPhaseBadge')?.textContent || '';
+                const headerMatch = headerBadge.match(/(\d+)\s*л\.д\./);
+                const fallbackDays = [];
+                for (let i = 0; i <= 7; i++) {
+                    const d = new Date(baseDate.getTime() + i * 86400000);
+                    const loc = calcBeautyForDate(d);
+                    const dayNum = (i === 0 && isToday && headerMatch) ? parseInt(headerMatch[1], 10) : loc.lunarDay;
+                    fallbackDays.push({ date: d.toLocaleDateString('en-CA'), lunar_day: dayNum, is_waxing: loc.isWaxing, position: '', symbol: '' });
+                }
+                paintUI(fallbackDays);
+
+                try {
+                    const res = await fetch('/api/v1/lunar/beauty-week', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ date: val, client_time: timeParam })
+                    });
+                    const ans = await res.json();
+                    if (ans.status === 'ok' && Array.isArray(ans.days) && ans.days.length) {
+                        paintUI(ans.days);
+                    }
+                } catch (e) {}
             };
 
-            const renderRetro = () => {
+                        const RETRO_ADVICES = {
+                'Меркурий': {
+                    retro: 'Проверяйте договоры и билеты, отложите покупку техники и авто — идеально завершать старые дела и наводить порядок в документах.',
+                    shadow: 'Планета замедляется перед разворотом: делайте резервные копии данных и перепроверяйте детали сделок.',
+                    direct: 'Путь открыт для переговоров, подписания контрактов, обучения, поездок и покупки гаджетов.'
+                },
+                'Венера': {
+                    retro: 'Не спешите со сменой имиджа, косметологией и крупными покупками. Возможны встречи с людьми из прошлого для закрытия гештальтов.',
+                    shadow: 'Отношения и финансы проходят проверку на искренность — не принимайте импульсивных решений.',
+                    direct: 'Благоприятное время для свиданий, творчества, крупных покупок для души и гармонизации отношений.'
+                },
+                'Марс': {
+                    retro: 'Избегайте конфликтов и резких стартов бизнеса, берегите энергию и дорабатывайте начатые проекты.',
+                    shadow: 'Темп дел замедляется: лучше укрепить тылы и закрыть хвосты, чем штурмовать новые вершины.',
+                    direct: 'Отличный период для активных шагов, спорта, запуска новых проектов и смелых инициатив.'
+                },
+                'Юпитер': {
+                    retro: 'Время переосмыслить стратегию, вернуться к отложенному обучению и укрепить внутренние опоры.',
+                    shadow: 'Масштабные планы требуют ревизии и уточнения деталей перед рывком.',
+                    direct: 'Зелёный свет для масштабирования, дальних путешествий, юридических вопросов и роста.'
+                },
+                'Сатурн': {
+                    retro: 'Наведите порядок в бюджете, графике и долгосрочных обязательствах — время работы над ошибками.',
+                    shadow: 'Проверка на дисциплину и зрелость: не берите на себя лишних обещаний.',
+                    direct: 'Хорошее время для выстраивания системы, карьерного роста и фундаментальных решений.'
+                }
+            };
+
+            const renderRetro = async () => {
                 const inp = document.getElementById('retro-date-inp');
                 const val = inp?.value || todayStr;
-                const planets = calcRetroPlanets(new Date(val + 'T12:00:00'));
-                const upcoming = planets.map(p => p.nextStart).filter(Boolean).sort();
-                const nearestRetro = upcoming.at(0) || todayStr;
+                const fmtRu = (iso) => iso ? new Date(iso + 'T12:00:00').toLocaleDateString('ru-RU', { day: 'numeric', month: 'short' }).replace('.', '') : '';
 
-                const navRow = '<div style="display:flex;gap:8px;margin-bottom:12px;">' +
-                    '<button type="button" id="retro-jump-today" style="flex:1;padding:8px;border-radius:10px;background:rgba(226,194,117,0.1);border:1px solid rgba(226,194,117,0.3);color:#e2c275;font-size:11.5px;font-weight:bold;cursor:pointer;">📅 Сегодня</button>' +
-                    '<button type="button" id="retro-jump-next" style="flex:1;padding:8px;border-radius:10px;background:rgba(245,158,11,0.12);border:1px solid rgba(245,158,11,0.35);color:#fbbf24;font-size:11.5px;font-weight:bold;cursor:pointer;">⚡ Ближайший разворот</button>' +
-                    '</div>';
+                const paintRetroUI = (plist) => {
+                    const merc = plist.find(x => x.name === 'Меркурий') || plist[0];
+                    const ven = plist.find(x => x.name === 'Венера') || plist[1];
+                    const mars = plist.find(x => x.name === 'Марс') || plist[2];
 
-                const cardsHtml = planets.map(p => {
-                    const col = p.retro ? '#f59e0b' : '#10b981';
-                    return '<div style="background: rgba(22, 18, 36, 0.85); border: 1px solid ' + col + '55; border-radius: 14px; padding: 14px; margin-bottom: 10px;">' +
-                        '<div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;"><span style="color:#ffe066; font-weight:bold; font-size:15px;">' + p.glyph + ' ' + p.name + '</span>' +
-                        '<span style="background:' + col + '22; color:' + col + '; border:1px solid ' + col + '; padding:2px 10px; border-radius:20px; font-size:11px; font-weight:bold;">' + p.short + '</span></div>' +
-                        '<p style="color:#cbd5e1; font-size:13px; margin:0; line-height:1.45;">' + p.advice + '</p></div>';
-                }).join('');
+                    // 4 практических светофора дел на выбранную дату
+                    const trafficItems = [
+                        { icon: '📱', label: 'Техника', ok: !merc.retro, warn: merc.shadow },
+                        { icon: '📄', label: 'Сделки', ok: !merc.retro && !ven.retro, warn: merc.shadow || ven.shadow },
+                        { icon: '💍', label: 'Имидж/Любовь', ok: !ven.retro, warn: ven.shadow },
+                        { icon: '🚀', label: 'Старт дел', ok: !mars.retro && !merc.retro, warn: mars.shadow }
+                    ];
 
-                document.getElementById('retro-result-box').innerHTML = navRow + cardsHtml;
-                document.getElementById('retro-jump-today').onclick = () => { if (inp) { inp.value = todayStr; renderRetro(); } };
-                document.getElementById('retro-jump-next').onclick = () => { if (inp) { inp.value = nearestRetro; renderRetro(); } };
+                    const trafficHtml = '<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:12px;">' +
+                        trafficItems.map(t => {
+                            const stCol = t.ok ? (t.warn ? '#fbbf24' : '#10b981') : '#ef4444';
+                            const stTxt = t.ok ? (t.warn ? 'Осторожно' : 'Можно') : 'Пауза';
+                            return `<div style="background:rgba(15,11,28,0.85);border:1px solid ${stCol}55;border-radius:11px;padding:7px 4px;text-align:center;">` +
+                                `<div style="font-size:15px;">${t.icon}</div>` +
+                                `<div style="color:#cbd5e1;font-size:10.5px;margin-top:2px;">${t.label}</div>` +
+                                `<div style="color:${stCol};font-size:10.5px;font-weight:bold;margin-top:1px;">${stTxt}</div></div>`;
+                        }).join('') + '</div>';
+
+                    // Находим ближайший разворот (или выход из текущего ретро)
+                    const activeRetros = plist.filter(x => x.retro && x.next_turn).sort((a, b) => a.next_turn.localeCompare(b.next_turn));
+                    const nextStarts = plist.filter(x => !x.retro && x.next_turn).sort((a, b) => a.next_turn.localeCompare(b.next_turn));
+                    const targetJump = activeRetros.length ? activeRetros[0].next_turn : (nextStarts[0]?.next_turn || todayStr);
+                    const jumpLabel = activeRetros.length
+                        ? `☀️ Выход ${activeRetros[0].name} (${fmtRu(targetJump)})`
+                        : `⚡ Ближайший разворот (${fmtRu(targetJump)})`;
+
+                    const navRow = '<div style="display:flex;gap:8px;margin-bottom:12px;">' +
+                        '<button type="button" id="retro-jump-today" style="flex:1;padding:8px;border-radius:10px;background:rgba(226,194,117,0.1);border:1px solid rgba(226,194,117,0.3);color:#e2c275;font-size:11.5px;font-weight:bold;cursor:pointer;">📅 Сегодня</button>' +
+                        `<button type="button" id="retro-jump-next" data-jump="${targetJump}" style="flex:1.4;padding:8px;border-radius:10px;background:rgba(245,158,11,0.12);border:1px solid rgba(245,158,11,0.35);color:#fbbf24;font-size:11.5px;font-weight:bold;cursor:pointer;">${jumpLabel}</button>` +
+                        '</div>';
+
+                    const cardsHtml = plist.map(p => {
+                        const col = p.retro ? '#f59e0b' : (p.shadow ? '#eab308' : '#10b981');
+                        const stateTxt = p.retro
+                            ? `Ретро • до ${fmtRu(p.next_turn)}`
+                            : (p.shadow ? `Тень петли • разворот ${fmtRu(p.next_turn)}` : `Директ • до ${fmtRu(p.next_turn)}`);
+                        const advObj = RETRO_ADVICES[p.name] || {};
+                        const advTxt = p.retro ? advObj.retro : (p.shadow ? advObj.shadow : advObj.direct);
+
+                        const barHtml = p.retro
+                            ? `<div style="margin-top:8px;"><div style="display:flex;justify-content:space-between;font-size:10.5px;color:#fbbf24;margin-bottom:3px;"><span>Пройдено ${p.progress}% петли</span><span>Осталось ${p.days_left} дн.</span></div><div style="height:4px;background:rgba(255,255,255,0.1);border-radius:4px;overflow:hidden;"><div style="width:${p.progress}%;height:100%;background:linear-gradient(90deg,#f59e0b,#ffe066);"></div></div></div>`
+                            : '';
+
+                        return `<div style="background:rgba(22,18,36,0.88);border:1px solid ${col}55;border-radius:14px;padding:13px 14px;margin-bottom:10px;">` +
+                            `<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;"><span style="color:#ffe066;font-weight:bold;font-size:15px;">${p.glyph} ${p.name}</span>` +
+                            `<span style="background:${col}22;color:${col};border:1px solid ${col};padding:2px 9px;border-radius:20px;font-size:11px;font-weight:bold;">${stateTxt}</span></div>` +
+                            `<p style="color:#cbd5e1;font-size:12.5px;margin:0;line-height:1.45;">${advTxt}</p>${barHtml}</div>`;
+                    }).join('');
+
+                    const box = document.getElementById('retro-result-box');
+                    box.innerHTML = navRow + trafficHtml + cardsHtml;
+                    document.getElementById('retro-jump-today')?.addEventListener('click', () => { if (inp) { inp.value = todayStr; renderRetro(); } });
+                    document.getElementById('retro-jump-next')?.addEventListener('click', (e) => { if (inp) { inp.value = e.currentTarget.dataset.jump; renderRetro(); } });
+                };
+
+                // Локальный быстрый пререндер до ответа швейцарских эфемерид
+                const localFallback = calcRetroPlanets(new Date(val + 'T12:00:00')).map(x => ({
+                    glyph: x.glyph, name: x.name, retro: x.retro, shadow: false,
+                    next_turn: x.nextStart || val, days_left: 0, progress: 50
+                }));
+                paintRetroUI(localFallback);
+
+                try {
+                    const res = await fetch('/api/v1/astro/retro-status', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ date: val })
+                    });
+                    const ans = await res.json();
+                    if (ans.status === 'ok' && Array.isArray(ans.planets) && ans.planets.length) {
+                        paintRetroUI(ans.planets);
+                    }
+                } catch (e) {}
             };
+
 
 
             document.getElementById('beauty-date-inp').addEventListener('change', renderBeauty);
