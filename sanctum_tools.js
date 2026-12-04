@@ -104,27 +104,32 @@
             return hash / 4294967296;
         };
 
-        const PALETTES = {
-            sigil:   { core: '#fffbeb', gold: '#ffe066', bronze: '#92400e', glow: '#a855f7', neb1: '#2e1065', neb2: '#0f0a24' },
-            runes:   { core: '#f0f9ff', gold: '#38bdf8', bronze: '#075985', glow: '#0284c7', neb1: '#082f49', neb2: '#090d16' },
-            mandala: { core: '#fffbeb', gold: '#fbbf24', bronze: '#9a3412', glow: '#ec4899', neb1: '#4c0519', neb2: '#140b29' },
-            glyph:   { core: '#ffffff', gold: '#e2c275', bronze: '#78350f', glow: '#6366f1', neb1: '#110d24', neb2: '#05040a' }
+        const METALS = {
+            gold:    { core: '#fffbeb', gold: '#ffe066', bronze: '#92400e', glow: '#a855f7' },
+            silver:  { core: '#ffffff', gold: '#e2e8f0', bronze: '#475569', glow: '#38bdf8' },
+            emerald: { core: '#ecfdf5', gold: '#34d399', bronze: '#065f46', glow: '#10b981' },
+            ruby:    { core: '#fff1f2', gold: '#fb7185', bronze: '#881337', glow: '#e11d48' },
+            amethyst:{ core: '#faf5ff', gold: '#c084fc', bronze: '#581c87', glow: '#9333ea' }
         };
-        const pal = mode === 'master' ? PALETTES.sigil : (PALETTES[style] || PALETTES.sigil);
+        const mPal = METALS[opts.metal] || METALS.gold;
+        const pal = { ...mPal, neb1: '#2e1065', neb2: '#0f0a24' };
+
 
         ctx.clearRect(0, 0, W, H);
         if (opts.bgImg) {
             ctx.save();
-            ctx.filter = 'blur(8px) brightness(0.68)';
-            const scale = Math.max(W / opts.bgImg.width, H / opts.bgImg.height) * 1.04;
+            ctx.filter = 'brightness(0.86) contrast(1.06)';
+            const scale = Math.max(W / opts.bgImg.width, H / opts.bgImg.height);
             const w = opts.bgImg.width * scale, h = opts.bgImg.height * scale;
             ctx.drawImage(opts.bgImg, (W - w) / 2, (H - h) / 2, w, h);
             ctx.restore();
-            const over = ctx.createRadialGradient(cx, cy, 180, cx, cy, 1020);
-            over.addColorStop(0, 'rgba(9, 7, 16, 0.25)');
-            over.addColorStop(1, 'rgba(5, 4, 10, 0.85)');
+            const over = ctx.createRadialGradient(cx, cy, 240, cx, cy, 980);
+            over.addColorStop(0, 'rgba(9, 7, 16, 0.14)');
+            over.addColorStop(1, 'rgba(5, 4, 10, 0.52)');
             ctx.fillStyle = over;
             ctx.fillRect(0, 0, W, H);
+        
+
         } else {
             const grad = ctx.createRadialGradient(cx, cy, 60, cx, cy, 980);
             grad.addColorStop(0, pal.neb1);
@@ -347,11 +352,13 @@
             mode: initialMode || 'express',
             style: 'sigil',
             method: 'rosecross',
+            metal: 'gold',
             name: defaultName,
             goal: 'protect',
             birthDate: defaultDate,
             bgImg: null
         };
+
 
         const studio = document.createElement('div');
         studio.id = 'fullscreen-sigil-studio';
@@ -539,6 +546,46 @@
         });
         setActivePresetThumb('cosmos');
 
+        const METAL_BTNS = [
+            { id: 'gold',     title: 'Золото',   grad: 'linear-gradient(135deg,#ffe066,#b45309)' },
+            { id: 'silver',   title: 'Платина',  grad: 'linear-gradient(135deg,#f8fafc,#64748b)' },
+            { id: 'emerald',  title: 'Изумруд',  grad: 'linear-gradient(135deg,#6ee7b7,#047857)' },
+            { id: 'ruby',     title: 'Рубин',    grad: 'linear-gradient(135deg,#fda4af,#be123c)' },
+            { id: 'amethyst', title: 'Аметист',  grad: 'linear-gradient(135deg,#d8b4fe,#6b21a8)' }
+        ];
+
+        function setActiveMetal(mid) {
+            state.metal = mid;
+            document.querySelectorAll('.sigil-metal-btn').forEach(b => {
+                const act = b.dataset.mid === mid;
+                b.style.transform = act ? 'scale(1.22)' : 'scale(1)';
+                b.style.boxShadow = act ? '0 0 12px #ffe066' : '0 2px 6px rgba(0,0,0,0.6)';
+                b.style.border = act ? '2px solid #ffffff' : '1.5px solid rgba(255,255,255,0.25)';
+            });
+            refreshStudio();
+        }
+
+        const mRowL = document.createElement('div');
+        mRowL.style.cssText = 'display:flex;gap:8px;justify-content:center;margin-top:4px;';
+        const mRowR = document.createElement('div');
+        mRowR.style.cssText = 'display:flex;gap:6px;justify-content:center;margin-top:4px;';
+
+        METAL_BTNS.forEach((m, idx) => {
+            const mb = document.createElement('button');
+            mb.type = 'button';
+            mb.className = 'sigil-metal-btn';
+            mb.dataset.mid = m.id;
+            mb.title = m.title;
+            mb.style.cssText = `width:22px;height:22px;border-radius:50%;padding:0;cursor:pointer;background:${m.grad};transition:all 0.2s ease;`;
+            mb.onclick = () => setActiveMetal(m.id);
+            (idx < 2 ? mRowL : mRowR).appendChild(mb);
+        });
+        leftCol.appendChild(mRowL);
+        rightCol.appendChild(mRowR);
+        setActiveMetal('gold');
+
+     
+        
         document.getElementById('sigil-studio-close').onclick = () => studio.remove();
 
         const sendBtn = document.getElementById('studio-send-btn');
