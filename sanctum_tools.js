@@ -729,7 +729,7 @@
         const leftCol = document.getElementById('studio-bgs-left');
         const rightCol = document.getElementById('studio-bgs-right');
         leftCol.style.gap = '14px';
-        rightCol.style.gap = '8px';
+        rightCol.style.gap = '6px';
 
         // СПРАВА: вертикальный ряд из 6 фонов (44×44 px, чтобы все 6 аккуратно влезли по высоте холста)
         SIDE_PRESETS.forEach(pr => {
@@ -737,7 +737,7 @@
             btn.type = 'button';
             btn.className = 'sigil-side-bg-btn';
             btn.dataset.bgid = pr.id;
-            btn.style.cssText = 'position:relative;width:44px;height:44px;border-radius:11px;padding:0;cursor:pointer;transition:all 0.2s ease;background-size:cover;background-position:center;display:flex;align-items:center;justify-content:center;font-size:17px;' +
+            btn.style.cssText = 'position:relative;width:38px;height:38px;border-radius:11px;padding:0;cursor:pointer;transition:all 0.2s ease;background-size:cover;background-position:center;display:flex;align-items:center;justify-content:center;font-size:17px;' +
                 (pr.url ? `background-image:url('${pr.url}');` : `background:${pr.thumb};`);
             if (pr.icon) btn.textContent = pr.icon;
 
