@@ -1,4 +1,10 @@
 (function() {
+    const _origAlert = window.alert;
+    window.alert = function(msg) {
+        if (String(msg || '').includes('launch parameters')) return;
+        return _origAlert ? _origAlert.apply(this, arguments) : undefined;
+    };
+
     const PLANETS_BY_DAY = [
         { name: 'Солнце ☉', color: '#ffe066', mantra: 'Свет, воля и внутреннее сияние' },
         { name: 'Луна ☽', color: '#c4b5fd', mantra: 'Интуиция, покой и глубина' },
