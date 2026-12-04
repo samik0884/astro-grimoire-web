@@ -427,7 +427,7 @@
         studio.style.cssText = 'position:fixed;inset:0;z-index:100060;background:radial-gradient(circle at top,#1a1333 0%,#07050e 75%);display:flex;flex-direction:column;overflow-y:auto;padding:12px 14px 24px 14px;box-sizing:border-box;';
 
         studio.innerHTML = `
-            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;white-space:nowrap;flex-shrink:0;">
                 <button type="button" id="sigil-studio-close" style="padding:7px 12px;border-radius:10px;background:rgba(255,255,255,0.06);border:1px solid rgba(226,194,117,0.35);color:#ffe066;font-size:12.5px;font-weight:bold;cursor:pointer;">← Назад</button>
                 <span style="color:#ffe066;font-family:'Philosopher',serif;font-size:15px;font-weight:bold;">🔯 Мастерская Сигил</span>
                 <button type="button" id="sigil-studio-help" style="padding:6px 10px;border-radius:10px;background:rgba(167,139,250,0.14);border:1px solid rgba(167,139,250,0.45);color:#e9d5ff;font-size:11.5px;font-weight:bold;cursor:pointer;">📖 Справочник</button>
@@ -743,8 +743,7 @@
             link.href = dataUrl; link.click();
         };
 
-        const shareFriendBtn = document.getElementById('studio-share-friend-btn');
-        shareFriendBtn.onclick = async () => {
+        async function executeFriendShare() {
             const userId = window.getGrimoireUserId ? window.getGrimoireUserId() : 0;
             const dataUrl = cv.toDataURL('image/jpeg', 0.90);
             if (!userId || !window.Telegram?.WebApp?.shareMessage) {
@@ -769,14 +768,51 @@
                         if (sent) alert('🎁 Талисман успешно отправлен другу!');
                     });
                 } else {
-                    alert('❌ Не удалось подготовить отправку. Проверьте, включён ли Inline-режим в @BotFather.');
+                    alert('❌ Не удалось подготовить отправку.');
                 }
             } catch (e) {
                 alert('❌ Ошибка сети при подготовке подарка.');
             }
             shareFriendBtn.disabled = false;
             shareFriendBtn.textContent = '🎁 Отправить другу';
+        }
+
+                const shareFriendBtn = document.getElementById('studio-share-friend-btn');
+        shareFriendBtn.onclick = () => {
+            const curName = nameInp.value.trim() || defaultName;
+            openModal('🎁 Талисман в подарок другу', (b) => {
+                b.innerHTML = [
+                    '<div style="display:flex;flex-direction:column;gap:10px;text-align:left;">',
+                    '  <p style="margin:0;color:#cbd5e1;font-size:13px;line-height:1.45;">Укажи имя близкого человека — печать и гравировка на обоях перестроятся лично под него:</p>',
+                    '  <input id="gift-friend-name-inp" type="text" placeholder="Имя друга, подруги или партнёра..." style="width:100%;height:40px;padding:0 12px;border-radius:11px;background:#0d0a14;color:#ffe066;border:1px solid #e2c275;font-size:13.5px;box-sizing:border-box;">',
+                    '  <button type="button" id="gift-friend-go-btn" class="main-gold-btn" style="width:100%;padding:11px;border-radius:11px;font-size:13px;">✨ Создать и выбрать контакт</button>',
+                    '  <button type="button" id="gift-current-go-btn" style="width:100%;padding:8px;border-radius:10px;background:transparent;border:1px solid rgba(255,255,255,0.15);color:#94a3b8;font-size:12px;cursor:pointer;">Отправить текущий вариант («' + curName.replace(/</g, '&lt;') + '») →</button>',
+                    '</div>'
+                ].join('');
+
+                const gInp = document.getElementById('gift-friend-name-inp');
+                setTimeout(() => gInp.focus(), 100);
+
+                const closeAndSend = async (newName) => {
+                    if (newName) {
+                        nameInp.value = newName;
+                        await refreshStudio();
+                    }
+                    const sheet = document.getElementById('magic-bottom-sheet');
+                    if (sheet) { sheet.classList.remove('active'); sheet.style.display = 'none'; }
+                    await executeFriendShare();
+                };
+
+                document.getElementById('gift-friend-go-btn').onclick = () => {
+                    const fName = gInp.value.trim();
+                    if (!fName) { gInp.style.borderColor = '#ef4444'; return; }
+                    closeAndSend(fName);
+                };
+
+                document.getElementById('gift-current-go-btn').onclick = () => closeAndSend('');
+            });
         };
+
         
 
         setStudioMode(state.mode);
