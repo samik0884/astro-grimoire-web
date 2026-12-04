@@ -651,7 +651,12 @@ document.addEventListener('DOMContentLoaded', () => {
             ) {
                 el.style.setProperty('display', 'none', 'important');
             }
+            if (low.includes('возраст луны') && low.includes('следующие сутки')) {
+                el.style.setProperty('display', 'none', 'important');
+            }
         });
+                core.querySelectorAll('hr').forEach(hr => { hr.style.display = 'none'; });
+
 
 
         const wSign = getWesternSign(prof.date);
