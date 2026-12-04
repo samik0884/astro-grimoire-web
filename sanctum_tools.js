@@ -570,7 +570,11 @@
             refreshStudio();
         });
 
-        nameInp.oninput = refreshStudio; goalSel.onchange = refreshStudio; dateInp.onchange = refreshStudio;
+        nameInp.oninput = () => {
+            giftRecipientName = '';
+            shareFriendBtn.textContent = '🎁 Отправить другу';
+            refreshStudio();
+        };
 
         const fileInp = document.getElementById('studio-bg-file');
         const bgReset = document.getElementById('studio-bg-reset');
@@ -766,15 +770,10 @@
                 });
                 const ans = await res.json();
                 if (ans.status === 'ok' && ans.prepared_id) {
+                    giftRecipientName = '';
                     window.Telegram.WebApp.shareMessage(ans.prepared_id, (sent) => {
-                        if (sent) {
-                            giftRecipientName = '';
-                            shareFriendBtn.textContent = '🎁 Отправить другу';
-                            alert('🎁 Талисман успешно отправлен другу!');
-                        }
+                        if (sent) alert('🎁 Талисман успешно отправлен другу!');
                     });
-                
-
                 } else {
                     alert('❌ Не удалось подготовить отправку.');
                 }
@@ -782,7 +781,8 @@
                 alert('❌ Ошибка сети при подготовке подарка.');
             }
             shareFriendBtn.disabled = false;
-            shareFriendBtn.textContent = giftRecipientName ? ('🚀 Отправить: ' + giftRecipientName) : '🎁 Отправить другу';
+            shareFriendBtn.textContent = '🎁 Отправить другу';
+
         }
 
         const shareFriendBtn = document.getElementById('studio-share-friend-btn');
