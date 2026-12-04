@@ -471,7 +471,10 @@
                     <button type="button" id="studio-bg-btn" style="flex:1;padding:8px;border-radius:10px;background:rgba(167,139,250,0.14);border:1px solid rgba(167,139,250,0.4);color:#c4b5fd;font-size:12px;cursor:pointer;">🖼️ Свой фон (фото из галереи)</button>
                     <button type="button" id="studio-bg-reset" style="display:none;padding:8px 12px;border-radius:10px;background:rgba(239,68,68,0.14);border:1px solid rgba(239,68,68,0.4);color:#fca5a5;font-size:12px;cursor:pointer;">✖ Космос</button>
                 </div>
-                <button type="button" id="studio-send-btn" class="main-gold-btn" style="width:100%;padding:12px;border-radius:12px;font-size:13.5px;margin-top:2px;">📲 Отправить обои в чат бота (1080×1920)</button>
+                <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:2px;">
+                    <button type="button" id="studio-send-btn" class="main-gold-btn" style="padding:11px 6px;border-radius:12px;font-size:12.5px;">📲 Себе в чат</button>
+                    <button type="button" id="studio-share-friend-btn" style="padding:11px 6px;border-radius:12px;border:1px solid #ffe066;background:linear-gradient(135deg,rgba(168,85,247,0.28),rgba(226,194,117,0.22));color:#ffe066;font-weight:bold;font-size:12.5px;cursor:pointer;">🎁 Отправить другу</button>
+</div>
 
             </div>
         `;
@@ -740,6 +743,41 @@
             link.href = dataUrl; link.click();
         };
 
+        const shareFriendBtn = document.getElementById('studio-share-friend-btn');
+        shareFriendBtn.onclick = async () => {
+            const userId = window.getGrimoireUserId ? window.getGrimoireUserId() : 0;
+            const dataUrl = cv.toDataURL('image/jpeg', 0.90);
+            if (!userId || !window.Telegram?.WebApp?.shareMessage) {
+                alert('⚠️ Отправка по контактам доступна в обновлённой версии Telegram.');
+                return;
+            }
+            shareFriendBtn.disabled = true;
+            shareFriendBtn.textContent = '⏳ Готовим подарок...';
+            try {
+                const res = await fetch('/api/v1/oracle/prepare-share-sigil', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        user_id: userId,
+                        image_data: dataUrl,
+                        target_name: nameInp.value.trim()
+                    })
+                });
+                const ans = await res.json();
+                if (ans.status === 'ok' && ans.prepared_id) {
+                    window.Telegram.WebApp.shareMessage(ans.prepared_id, (sent) => {
+                        if (sent) alert('🎁 Талисман успешно отправлен другу!');
+                    });
+                } else {
+                    alert('❌ Не удалось подготовить отправку. Проверьте, включён ли Inline-режим в @BotFather.');
+                }
+            } catch (e) {
+                alert('❌ Ошибка сети при подготовке подарка.');
+            }
+            shareFriendBtn.disabled = false;
+            shareFriendBtn.textContent = '🎁 Отправить другу';
+        };
+        
 
         setStudioMode(state.mode);
     };
