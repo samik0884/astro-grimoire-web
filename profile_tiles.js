@@ -28,8 +28,8 @@ document.addEventListener('DOMContentLoaded', () => {
 
     const tiles = [
         { id: 'prof-personal', icon: '👤', title: 'Личные данные', desc: 'Для вкладки «Мой День» и уведомлений', span: false },
-        { id: 'prof-family', icon: '💞', title: 'Близкие люди', desc: 'Круг звёзд в памяти телефона', span: false },
-        { id: 'prof-shop', icon: '💎', title: 'Магазин Энергии', desc: 'Кристаллы и отключение рекламы за Stars ⭐', span: true }
+        { id: 'prof-family', icon: '💞', title: 'Близкие люди', desc: 'Сохранённые профили для быстрых расчётов', span: false },
+        { id: 'prof-shop', icon: '💎', title: 'Магазин Кристаллов', desc: 'Пополнение баланса и VIP-доступ за Stars ⭐', span: true }
     ];
 
     tiles.forEach(t => {
