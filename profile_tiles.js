@@ -152,10 +152,11 @@ document.addEventListener('DOMContentLoaded', () => {
             }
         }
         Array.from(innerWrapper.children).forEach(el => {
-            if (![gridNav, backBar, personalBox, familyBox, shopBlock, altarBox, sanctumScreen].includes(el)) {
+            if (![gridNav, backBar, personalBox, familyBox, shopBlock, altarBox, installAppBtn, sanctumScreen].includes(el)) {
                 personalBox.appendChild(el);
             }
         });
+
     };
     const SANCTUM_TOOLS = [
         { icon: '🧿', title: 'Генератор Сигилы Дня', desc: 'Личный защитный SVG-оберег и заставка 1080×1920', action: 'sigil' },
@@ -399,7 +400,9 @@ document.addEventListener('DOMContentLoaded', () => {
 
         gridNav.style.setProperty('display', 'none', 'important');
         altarBox.style.setProperty('display', 'none', 'important');
+        installAppBtn.style.setProperty('display', 'none', 'important');
         backBar.style.setProperty('display', 'block', 'important');
+
         sanctumScreen.style.setProperty('display', 'block', 'important');
         sanctumScreen.textContent = '';
 
@@ -466,13 +469,39 @@ document.addEventListener('DOMContentLoaded', () => {
 
 
 
+    const installAppBtn = document.createElement('button');
+    installAppBtn.type = 'button';
+    installAppBtn.id = 'install-homescreen-btn';
+    installAppBtn.style.cssText = 'width:100%;margin-top:12px;padding:12px 14px;border-radius:14px;border:1px solid rgba(226,194,117,0.42);background:linear-gradient(135deg,rgba(226,194,117,0.14),rgba(167,139,250,0.14));color:#ffe066;font-size:13px;font-weight:bold;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;box-sizing:border-box;';
+    installAppBtn.textContent = '📲 Вынести иконку на экран телефона';
+
+    const tgApp = window.Telegram?.WebApp;
+    if (tgApp && typeof tgApp.checkHomeScreenStatus === 'function') {
+        tgApp.checkHomeScreenStatus((status) => {
+            if (status === 'added') {
+                installAppBtn.textContent = '✅ Книга Теней установлена на экран';
+                installAppBtn.style.color = '#6ee7b7';
+                installAppBtn.style.borderColor = 'rgba(110,231,183,0.4)';
+            }
+        });
+    }
+    installAppBtn.onclick = () => {
+        if (tgApp && typeof tgApp.addToHomeScreen === 'function') {
+            tgApp.addToHomeScreen();
+        } else {
+            alert('📲 Чтобы вынести иконку на рабочий стол, нажми на три точки (⋮) в правом верхнем углу и выбери «Добавить на экран „Домой“».');
+        }
+    };
+
     innerWrapper.appendChild(gridNav);
     innerWrapper.appendChild(backBar);
     innerWrapper.appendChild(personalBox);
     innerWrapper.appendChild(familyBox);
     innerWrapper.appendChild(shopBlock);
     innerWrapper.appendChild(altarBox);
+    innerWrapper.appendChild(installAppBtn);
     innerWrapper.appendChild(sanctumScreen);
+
 
 
     sweepNodes();
@@ -486,6 +515,7 @@ document.addEventListener('DOMContentLoaded', () => {
         familyBox.style.setProperty('display', 'none', 'important');
         shopBlock.style.setProperty('display', 'none', 'important');
         altarBox.style.setProperty('display', 'block', 'important');
+        installAppBtn.style.setProperty('display', 'flex', 'important');
         sanctumScreen.style.setProperty('display', 'none', 'important');
         renderAltarWidget();
         fetchServerOrderState();
@@ -500,9 +530,11 @@ document.addEventListener('DOMContentLoaded', () => {
         familyBox.style.setProperty('display', tabId === 'prof-family' ? 'block' : 'none', 'important');
         shopBlock.style.setProperty('display', tabId === 'prof-shop' ? 'block' : 'none', 'important');
         altarBox.style.setProperty('display', 'none', 'important');
+        installAppBtn.style.setProperty('display', 'none', 'important');
         sanctumScreen.style.setProperty('display', 'none', 'important');
 
     }
+
 
     gridNav.querySelectorAll('button').forEach(btn => {
         btn.addEventListener('click', () => openProfileTab(btn.dataset.profTab));
