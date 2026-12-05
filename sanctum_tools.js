@@ -19,8 +19,11 @@
         protect: 'ОБЕРЕГ ЗАЩИТЫ',
         wealth: 'КЛЮЧ ДОСТАТКА',
         love: 'ПЕЧАТЬ ЛЮБВИ',
-        clarity: 'ЗНАК ЯСНОСТИ'
+        clarity: 'ЗНАК ЯСНОСТИ',
+        luck: 'ВЕКТОР УДАЧИ',
+        calm: 'ПЕЧАТЬ ПОКОЯ'
     };
+
 
     function openModal(titleText, buildFn) {
         const sheet = document.getElementById('magic-bottom-sheet');
@@ -331,6 +334,21 @@
             const res = computeMasterPoints(rawName, birthDate, method, cx, cy, R_IN * 0.86, opts.kameaSize);
             points = res.pts;
             formulaLetters = res.letters;
+        } else if (style === 'compass') {
+            for (let i = 0; i < 8; i++) {
+                const ang = (Math.PI * 2 * i) / 8 - Math.PI / 2;
+                const rad = (i % 2 === 0 ? 0.84 : 0.72) * R_IN;
+                points.push({ x: cx + Math.cos(ang) * rad, y: cy + Math.sin(ang) * rad });
+            }
+        } else if (style === 'solomon') {
+            for (let i = 0; i < 6; i++) {
+                const ang = (Math.PI * 2 * i) / 6 - Math.PI / 2;
+                points.push({ x: cx + Math.cos(ang) * (R_IN * 0.84), y: cy + Math.sin(ang) * (R_IN * 0.84) });
+            }
+            for (let i = 0; i < 6; i++) {
+                const ang = (Math.PI * 2 * i) / 6 - Math.PI / 2 + Math.PI / 6;
+                points.push({ x: cx + Math.cos(ang) * (R_IN * (0.34 + nextRand() * 0.16)), y: cy + Math.sin(ang) * (R_IN * (0.34 + nextRand() * 0.16)) });
+            }
         } else {
             const count = style === 'mandala' ? 12 : 8;
             for (let i = 0; i < count; i++) {
@@ -339,6 +357,7 @@
                 points.push({ x: cx + Math.cos(ang) * rad, y: cy + Math.sin(ang) * rad });
             }
         }
+
         ctx.save();
         ctx.lineCap = 'round'; ctx.lineJoin = 'round';
         const drawWovenPath = (pathFn) => {
@@ -400,6 +419,49 @@
                     ctx.moveTo(cx + dx, yOff + dy);
                     ctx.lineTo(pt.x + dx, pt.y + dy);
                 });
+            } else if (mode === 'express' && style === 'compass') {
+                points.forEach((pt, i) => {
+                    const ang = (Math.PI * 2 * i) / 8 - Math.PI / 2;
+                    const len = Math.hypot(pt.x - cx, pt.y - cy);
+                    const ux = Math.cos(ang), uy = Math.sin(ang);
+                    const px = -uy, py = ux;
+                    ctx.moveTo(cx + dx, cy + dy);
+                    ctx.lineTo(pt.x + dx, pt.y + dy);
+
+                    const tier1 = len * 0.48;
+                    const w1 = 22 + (i % 2) * 10;
+                    ctx.moveTo(cx + ux * tier1 - px * w1 + dx, cy + uy * tier1 - py * w1 + dy);
+                    ctx.lineTo(cx + ux * (tier1 + 22) + dx, cy + uy * (tier1 + 22) + dy);
+                    ctx.lineTo(cx + ux * tier1 + px * w1 + dx, cy + uy * tier1 + py * w1 + dy);
+
+                    const tier2 = len * 0.76;
+                    const w2 = 30 - (i % 3) * 5;
+                    ctx.moveTo(cx + ux * tier2 - px * w2 + dx, cy + uy * tier2 - py * w2 + dy);
+                    ctx.lineTo(cx + ux * (tier2 + 26) + dx, cy + uy * (tier2 + 26) + dy);
+                    ctx.lineTo(cx + ux * tier2 + px * w2 + dx, cy + uy * tier2 + py * w2 + dy);
+
+                    if (i % 2 === 0) {
+                        const tipBase = len * 0.90;
+                        ctx.moveTo(cx + ux * tipBase - px * 16 + dx, cy + uy * tipBase - py * 16 + dy);
+                        ctx.lineTo(pt.x + dx, pt.y + dy);
+                        ctx.lineTo(cx + ux * tipBase + px * 16 + dx, cy + uy * tipBase + py * 16 + dy);
+                    }
+                });
+            } else if (mode === 'express' && style === 'solomon') {
+                [0, 2, 4, 0].forEach((idx, k) => {
+                    if (k === 0) ctx.moveTo(points[idx].x + dx, points[idx].y + dy);
+                    else ctx.lineTo(points[idx].x + dx, points[idx].y + dy);
+                });
+                [1, 3, 5, 1].forEach((idx, k) => {
+                    if (k === 0) ctx.moveTo(points[idx].x + dx, points[idx].y + dy);
+                    else ctx.lineTo(points[idx].x + dx, points[idx].y + dy);
+                });
+                let cur = 6 + Math.floor(nextRand() * 6);
+                ctx.moveTo(points[cur].x + dx, points[cur].y + dy);
+                for (let s = 0; s < 5; s++) {
+                    cur = 6 + ((cur - 6 + 2 + Math.floor(nextRand() * 2)) % 6);
+                    ctx.lineTo(points[cur].x + dx, points[cur].y + dy);
+                }
             } else if (mode === 'master') {
                 points.forEach((pt, idx) => {
                     if (idx === 0) ctx.moveTo(pt.x + dx, pt.y + dy);
@@ -416,6 +478,7 @@
             }
         });
         ctx.restore();
+
 
         if (!isNeon) {
             [0, Math.PI * 0.5, Math.PI, Math.PI * 1.5].forEach(ang => {
@@ -484,9 +547,12 @@
         }
 
         const displayName = rawName.toUpperCase();
+        const isPairInput = /[&+]/.test(rawName);
+        const intentTitle = isPairInput ? 'ПЕЧАТЬ СОЮЗА' : (INTENT_LABELS[goal] || 'ЛИЧНЫЙ ОБЕРЕГ');
         const subBadge = mode === 'master'
             ? ('ВЕЧНАЯ СИГИЛА ЛИЧНОСТИ • ' + birthDate.split('-').reverse().join('.'))
-            : ((INTENT_LABELS[goal] || 'ЛИЧНЫЙ ОБЕРЕГ') + ' • ' + dayInfo.name.toUpperCase());
+            : (intentTitle + ' • ' + dayInfo.name.toUpperCase());
+
 
         ctx.save();
         ctx.textAlign = 'center';
@@ -568,15 +634,27 @@
                         <option value="wealth">💰 Достаток</option>
                         <option value="love">💞 Любовь</option>
                         <option value="clarity">🧠 Ясность</option>
+                        <option value="luck">🍀 Удача</option>
+                        <option value="calm">🧘 Спокойствие</option>
                     </select>
                     <input id="studio-date-inp" type="date" value="${defaultDate}" style="display:none;flex:1;height:38px;padding:0 8px;background:#0d0a14;color:#fff;border:1px solid rgba(226,194,117,0.4);border-radius:11px;font-size:12.5px;">
                 </div>
-                <div id="studio-express-styles" style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px;">
+                <div id="studio-quick-presets" style="display:flex;gap:5px;overflow-x:auto;padding-bottom:2px;scrollbar-width:none;">
+                    <button type="button" data-preset="${defaultName.replace(/"/g, '&quot;')}" style="flex-shrink:0;padding:4px 9px;border-radius:8px;border:1px solid rgba(226,194,117,0.3);background:rgba(255,255,255,0.04);color:#e2c275;font-size:10.5px;cursor:pointer;">👤 Моё имя</button>
+                    <button type="button" data-preset="${defaultName.replace(/"/g, '&quot;')} &amp; " style="flex-shrink:0;padding:4px 9px;border-radius:8px;border:1px solid rgba(244,114,182,0.35);background:rgba(244,114,182,0.08);color:#f9a8d4;font-size:10.5px;cursor:pointer;">💞 Для пары</button>
+                    <button type="button" data-preset="Мой дом" style="flex-shrink:0;padding:4px 9px;border-radius:8px;border:1px solid rgba(56,189,248,0.35);background:rgba(56,189,248,0.08);color:#7dd3fc;font-size:10.5px;cursor:pointer;">🏠 Мой дом</button>
+                    <button type="button" data-preset="Авто и путь" style="flex-shrink:0;padding:4px 9px;border-radius:8px;border:1px solid rgba(167,139,250,0.35);background:rgba(167,139,250,0.08);color:#c4b5fd;font-size:10.5px;cursor:pointer;">🚗 В дорогу</button>
+                    <button type="button" data-preset="Моё дело" style="flex-shrink:0;padding:4px 9px;border-radius:8px;border:1px solid rgba(251,191,36,0.35);background:rgba(251,191,36,0.08);color:#fde047;font-size:10.5px;cursor:pointer;">💼 Моё дело</button>
+                </div>
+                <div id="studio-express-styles" style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;">
                     <button type="button" data-st="sigil" style="padding:7px 4px;border-radius:9px;border:1px solid #ffe066;background:rgba(226,194,117,0.2);color:#ffe066;font-size:11px;font-weight:bold;cursor:pointer;">🧿 Сигила</button>
                     <button type="button" data-st="runes" style="padding:7px 4px;border-radius:9px;border:1px solid rgba(255,255,255,0.15);background:#0d0a14;color:#cbd5e1;font-size:11px;cursor:pointer;">ᚠ Руны</button>
+                    <button type="button" data-st="compass" style="padding:7px 4px;border-radius:9px;border:1px solid rgba(255,255,255,0.15);background:#0d0a14;color:#cbd5e1;font-size:11px;cursor:pointer;">🧭 Вегвизир</button>
+                    <button type="button" data-st="solomon" style="padding:7px 4px;border-radius:9px;border:1px solid rgba(255,255,255,0.15);background:#0d0a14;color:#cbd5e1;font-size:11px;cursor:pointer;">🔯 Соломон</button>
                     <button type="button" data-st="mandala" style="padding:7px 4px;border-radius:9px;border:1px solid rgba(255,255,255,0.15);background:#0d0a14;color:#cbd5e1;font-size:11px;cursor:pointer;">🌸 Мандала</button>
                     <button type="button" data-st="glyph" style="padding:7px 4px;border-radius:9px;border:1px solid rgba(255,255,255,0.15);background:#0d0a14;color:#cbd5e1;font-size:11px;cursor:pointer;">🪐 Глиф</button>
                 </div>
+
                 <div id="studio-master-methods" style="display:none;grid-template-columns:1fr 1fr;gap:6px;">
                     <button type="button" data-mt="rosecross" style="padding:7px 6px;border-radius:9px;border:1px solid #ffe066;background:rgba(226,194,117,0.2);color:#ffe066;font-size:11.5px;font-weight:bold;cursor:pointer;">🌹 Роза и Крест (22 лепестка)</button>
                     <button type="button" data-mt="kamea" style="padding:7px 6px;border-radius:9px;border:1px solid rgba(255,255,255,0.15);background:#0d0a14;color:#cbd5e1;font-size:11.5px;cursor:pointer;">🔢 Магический Квадрат (6×6)</button>
@@ -640,6 +718,8 @@
             }
 
             const info = render3DTalismanCanvas(cv, { ...state, dayInfo });
+            const kameaBtn = mstBox.querySelector('[data-mt="kamea"]');
+            if (kameaBtn) kameaBtn.textContent = `🔢 Магический Квадрат (${state.kameaSize}×${state.kameaSize})`;
             const planetTxt = state.planetLabel ? ` • Камея: ${state.planetLabel} (${state.kameaSize}×${state.kameaSize})` : '';
             hintEl.textContent = state.mode === 'master'
                 ? ('🏛️ Вечная формула: ' + info.formulaLetters.join(' → ') + planetTxt)
@@ -648,6 +728,18 @@
             if (miniCv) render3DTalismanCanvas(miniCv, { mode: 'express', style: 'sigil', finish: 'neon', name: state.name, goal: 'protect', dayInfo });
         }
 
+        const presetsBox = document.getElementById('studio-quick-presets');
+        if (presetsBox) {
+            presetsBox.querySelectorAll('[data-preset]').forEach(pb => {
+                pb.onclick = () => {
+                    nameInp.value = pb.dataset.preset;
+                    giftRecipientName = '';
+                    shareFriendBtn.textContent = '🎁 Отправить другу';
+                    refreshStudio();
+                    if (pb.dataset.preset.endsWith('& ')) nameInp.focus();
+                };
+            });
+        }
 
         function setStudioMode(m) {
             state.mode = m;
@@ -658,10 +750,12 @@
             });
             goalSel.style.display = m === 'express' ? 'block' : 'none';
             dateInp.style.display = m === 'master' ? 'block' : 'none';
+            if (presetsBox) presetsBox.style.display = m === 'express' ? 'flex' : 'none';
             expBox.style.display = m === 'express' ? 'grid' : 'none';
             mstBox.style.display = m === 'master' ? 'grid' : 'none';
             refreshStudio();
         }
+
 
         studio.querySelectorAll('[data-smode]').forEach(b => b.onclick = () => setStudioMode(b.dataset.smode));
         expBox.querySelectorAll('button').forEach(b => b.onclick = () => {
@@ -863,11 +957,14 @@
                     '    • <b>Код Судьбы</b> — постоянная печать личности, которая рассчитывается один раз по неизменным согласным имени и дате рождения.',
                     '  </div>',
                     '  <div style="background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.12);border-radius:12px;padding:10px 12px;">',
-                    '    <div style="color:#ffe066;font-weight:bold;margin-bottom:4px;">✨ 4 стиля и 2 традиции расчёта</div>',
+                    '    <div style="color:#ffe066;font-weight:bold;margin-bottom:4px;">✨ 6 стилей и 2 традиции расчёта</div>',
                     '    • <b>Сигила</b> — классическая линейная печать намерения.<br>',
                     '    • <b>Руны</b> — скандинавская вязь-гальдрастав на единой оси.<br>',
+                    '    • <b>Вегвизир</b> — 8-лучевой рунический компас пути и защиты.<br>',
+                    '    • <b>Соломон</b> — алхимическая гексаграмма стихий с узлами имени.<br>',
                     '    • <b>Мандала</b> — симметричный «Цветок Жизни» для гармонии.<br>',
                     '    • <b>Глиф</b> — минималистичный астро-штамп личности.<br>',
+
                     '    • <b>Роза и Крест / Магический квадрат</b> — древние герметические способы перевода букв и чисел в геометрию.',
                     '  </div>',
                     '</div>'
