@@ -945,7 +945,25 @@ if (synastryForm) {
             const date = document.getElementById('moon-date').value;
             
             // 🔥 СТЫКОВКА С НАШИМ ЭФЕМЕРИДНЫМ МОНОЛИТОМ:
-            const sign = "aries"; 
+            const _prof = JSON.parse(localStorage.getItem('grimoire_user_profile') || '{}');
+            const _bd = (_prof.date || '').split('-').map(Number);
+            let sign = 'aries';
+            if (_bd.length === 3) {
+                const md = _bd[1] * 100 + _bd[2];
+                if (md >= 321 && md <= 419) sign = 'aries';
+                else if (md >= 420 && md <= 520) sign = 'taurus';
+                else if (md >= 521 && md <= 620) sign = 'gemini';
+                else if (md >= 621 && md <= 722) sign = 'cancer';
+                else if (md >= 723 && md <= 822) sign = 'leo';
+                else if (md >= 823 && md <= 922) sign = 'virgo';
+                else if (md >= 923 && md <= 1022) sign = 'libra';
+                else if (md >= 1023 && md <= 1121) sign = 'scorpio';
+                else if (md >= 1122 && md <= 1221) sign = 'sagittarius';
+                else if (md >= 1222 || md <= 119) sign = 'capricorn';
+                else if (md >= 120 && md <= 218) sign = 'aquarius';
+                else sign = 'pisces';
+            }
+ 
             const gender = document.getElementById('moon-forecast-gender')?.value || "woman";
 
             // Координаты местоположения строго из лунных скрытых инпутов гео-поиска
