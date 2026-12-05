@@ -21,8 +21,42 @@
         love: 'ПЕЧАТЬ ЛЮБВИ',
         clarity: 'ЗНАК ЯСНОСТИ',
         luck: 'ВЕКТОР УДАЧИ',
-        calm: 'ПЕЧАТЬ ПОКОЯ'
+        calm: 'ПЕЧАТЬ ПОКОЯ',
+        energy: 'ИМПУЛЬС СИЛЫ',
+        intuition: 'ЗОВ ИНТУИЦИИ'
     };
+
+    const SEPHIROT_NODES = [
+        [0, -0.84], [0.46, -0.56], [-0.46, -0.56],
+        [0.46, -0.14], [-0.46, -0.14], [0, 0.04],
+        [0.46, 0.34], [-0.46, 0.34], [0, 0.56], [0, 0.86]
+    ];
+    const SEPHIROT_ALL_PATHS = [
+        [0,1],[0,2],[0,5],[1,2],[1,3],[1,5],[2,4],[2,5],
+        [3,4],[3,5],[3,6],[4,5],[4,7],[5,6],[5,7],[5,8],
+        [6,7],[6,8],[6,9],[7,8],[7,9],[8,9]
+    ];
+
+    function reduceArcana22(n) {
+        let v = Math.abs(Math.round(Number(n) || 0));
+        while (v > 22) v = String(v).split('').reduce((a, b) => a + Number(b), 0);
+        return v === 0 ? 22 : v;
+    }
+
+    function computeFallbackPlanetsLon(birthDate) {
+        const d = new Date((birthDate || '1993-05-15') + 'T12:00:00Z');
+        const days = (isNaN(d.getTime()) ? 0 : (d.getTime() - 946728000000) / 86400000);
+        return {
+            Sun: (280.46 + 0.9856474 * days) % 360,
+            Moon: (218.32 + 13.176396 * days) % 360,
+            Mercury: (252.25 + 4.0923344 * days) % 360,
+            Venus: (181.98 + 1.6021302 * days) % 360,
+            Mars: (355.45 + 0.5240208 * days) % 360,
+            Jupiter: (34.40 + 0.0830853 * days) % 360,
+            Saturn: (49.94 + 0.0334442 * days) % 360
+        };
+    }
+
 
 
     function openModal(titleText, buildFn) {
@@ -101,17 +135,16 @@
         return grid;
     }
 
-    function computeMasterPoints(name, birthDate, method, cx, cy, R_IN, kameaSize) {
+    function computeMasterPoints(name, birthDate, method, cx, cy, R_IN, kameaSize, planetsLon) {
         const letters = extractSigilConsonants(name);
         const cleanDigits = (birthDate || '1993-05-15').replace(/\D/g, '').split('').map(Number);
         const pts = [];
+        const extra = {};
 
-        // Переводим буквы имени по Пифагору (1..9) + ключевые числа даты рождения (строго 7-8 узлов без хаоса)
         const rawNums = letters.map(ch => PYTHAGORAS_MAP[ch] || ((ch.charCodeAt(0) % 9) + 1));
         cleanDigits.forEach(d => { if (d > 0 && rawNums.length < 8) rawNums.push(d); });
         while (rawNums.length < 6) rawNums.push(((rawNums.length * 3) % 9) + 1);
 
-        // Убираем дубликаты чисел подряд, чтобы линия шла чисто без нагромождений
         const seq = [];
         rawNums.forEach(v => { if (seq[seq.length - 1] !== v) seq.push(v); });
 
@@ -124,7 +157,6 @@
             const startY = cy - (R_IN * 1.16) / 2;
 
             seq.forEach((v, idx) => {
-                // Масштабируем число пифагорейского ряда на ячейку реального квадрата Агриппы (1..N^2)
                 const targetNum = ((v - 1) * Math.floor(maxVal / 9) + (idx * 3) + 1) % maxVal || maxVal;
                 let foundR = 0, foundC = 0;
                 for (let r = 0; r < size; r++) {
@@ -134,8 +166,56 @@
                 }
                 pts.push({ x: startX + foundC * step, y: startY + foundR * step });
             });
+        } else if (method === 'natalstar') {
+            const lons = (planetsLon && Object.keys(planetsLon).length >= 5) ? planetsLon : computeFallbackPlanetsLon(birthDate);
+            const order = ['Sun', 'Moon', 'Mercury', 'Venus', 'Mars', 'Jupiter', 'Saturn'];
+            const degs = [];
+            order.forEach(pk => {
+                const deg = ((Number(lons[pk]) || 0) + 360) % 360;
+                const radAng = ((180 - deg) * Math.PI) / 180;
+                const rOrb = R_IN * 0.80;
+                pts.push({ x: cx + Math.cos(radAng) * rOrb, y: cy + Math.sin(radAng) * rOrb, deg });
+                degs.push(deg);
+            });
+            const links = [];
+            for (let i = 0; i < pts.length; i++) {
+                for (let j = i + 1; j < pts.length; j++) {
+                    const diff = Math.abs(((degs[i] - degs[j] + 180 + 360) % 360) - 180);
+                    if (diff <= 10 || Math.abs(diff - 60) <= 7 || Math.abs(diff - 90) <= 7 || Math.abs(diff - 120) <= 8 || Math.abs(diff - 180) <= 8) {
+                        links.push([i, j]);
+                    }
+                }
+            }
+            if (links.length < 3) {
+                for (let i = 0; i < pts.length; i++) links.push([i, (i + 2) % pts.length]);
+            }
+            extra.aspectLinks = links;
+        } else if (method === 'arcana') {
+            const parts = (birthDate || '1993-05-15').split('-').map(Number);
+            const y = parts[0] || 1993, m = parts[1] || 5, d = parts[2] || 15;
+            const a = reduceArcana22(d);
+            const b = reduceArcana22(m);
+            const c = reduceArcana22(String(y).split('').reduce((s, x) => s + Number(x), 0));
+            const e = reduceArcana22(a + b + c);
+            const center = reduceArcana22(a + b + c + e);
+            const tl = reduceArcana22(a + b);
+            const tr = reduceArcana22(b + c);
+            const br = reduceArcana22(c + e);
+            const bl = reduceArcana22(e + a);
+            const octAngles = [Math.PI, -Math.PI * 0.75, -Math.PI * 0.5, -Math.PI * 0.25, 0, Math.PI * 0.25, Math.PI * 0.5, Math.PI * 0.75];
+            octAngles.forEach(ang => {
+                pts.push({ x: cx + Math.cos(ang) * (R_IN * 0.84), y: cy + Math.sin(ang) * (R_IN * 0.84) });
+            });
+            extra.arcanaCore = [a, b, c, e, center, tl, tr, br, bl];
+        } else if (method === 'sephirot') {
+            const allPts = SEPHIROT_NODES.map(([nx, ny]) => ({ x: cx + nx * R_IN, y: cy + ny * R_IN }));
+            const activeSet = new Set();
+            seq.forEach((v, idx) => activeSet.add((v + idx) % 10));
+            activeSet.add(0); activeSet.add(5); activeSet.add(9);
+            const orderedIdx = Array.from(activeSet).sort((a, b) => a - b);
+            orderedIdx.forEach(i => pts.push(allPts[i]));
+            extra.allSephirot = allPts;
         } else {
-            // Каноничная 22-лепестковая Роза и Крест
             seq.forEach((v, idx) => {
                 const ring = idx % 3;
                 const rad = ring === 0 ? R_IN * 0.84 : (ring === 1 ? R_IN * 0.58 : R_IN * 0.34);
@@ -143,8 +223,9 @@
                 pts.push({ x: cx + Math.cos(ang) * rad, y: cy + Math.sin(ang) * rad });
             });
         }
-        return { pts, letters };
+        return { pts, letters, extra };
     }
+
         function render3DTalismanCanvas(canvas, opts) {
         const W = canvas.width = 1080;
         const H = canvas.height = 1920;
@@ -330,24 +411,37 @@
 
         let points = [];
         let formulaLetters = [];
+        let masterExtra = {};
         if (mode === 'master') {
-            const res = computeMasterPoints(rawName, birthDate, method, cx, cy, R_IN * 0.86, opts.kameaSize);
+            const res = computeMasterPoints(rawName, birthDate, method, cx, cy, R_IN * 0.86, opts.kameaSize, opts.planetsLon);
             points = res.pts;
             formulaLetters = res.letters;
+            masterExtra = res.extra || {};
         } else if (style === 'compass') {
             for (let i = 0; i < 8; i++) {
                 const ang = (Math.PI * 2 * i) / 8 - Math.PI / 2;
                 const rad = (i % 2 === 0 ? 0.84 : 0.72) * R_IN;
                 points.push({ x: cx + Math.cos(ang) * rad, y: cy + Math.sin(ang) * rad });
             }
-        } else if (style === 'solomon') {
-            for (let i = 0; i < 6; i++) {
-                const ang = (Math.PI * 2 * i) / 6 - Math.PI / 2;
+        } else if (style === 'crystal') {
+            for (let i = 0; i < 8; i++) {
+                const ang = (Math.PI * 2 * i) / 8 - Math.PI / 2;
                 points.push({ x: cx + Math.cos(ang) * (R_IN * 0.84), y: cy + Math.sin(ang) * (R_IN * 0.84) });
             }
-            for (let i = 0; i < 6; i++) {
-                const ang = (Math.PI * 2 * i) / 6 - Math.PI / 2 + Math.PI / 6;
-                points.push({ x: cx + Math.cos(ang) * (R_IN * (0.34 + nextRand() * 0.16)), y: cy + Math.sin(ang) * (R_IN * (0.34 + nextRand() * 0.16)) });
+            for (let i = 0; i < 4; i++) {
+                const ang = (Math.PI * 2 * i) / 4 - Math.PI / 4;
+                points.push({ x: cx + Math.cos(ang) * (R_IN * (0.36 + nextRand() * 0.14)), y: cy + Math.sin(ang) * (R_IN * (0.36 + nextRand() * 0.14)) });
+            }
+        } else if (style === 'lunar') {
+            for (let i = 0; i < 8; i++) {
+                const ang = (Math.PI * 2 * i) / 8 - Math.PI / 2;
+                points.push({ x: cx + Math.cos(ang) * (R_IN * 0.76), y: cy + Math.sin(ang) * (R_IN * 0.76) });
+            }
+        } else if (style === 'solar') {
+            for (let i = 0; i < 12; i++) {
+                const ang = (Math.PI * 2 * i) / 12 - Math.PI / 2;
+                const rad = (i % 2 === 0 ? 0.86 : 0.62) * R_IN;
+                points.push({ x: cx + Math.cos(ang) * rad, y: cy + Math.sin(ang) * rad });
             }
         } else {
             const count = style === 'mandala' ? 12 : 8;
@@ -357,6 +451,7 @@
                 points.push({ x: cx + Math.cos(ang) * rad, y: cy + Math.sin(ang) * rad });
             }
         }
+
 
         ctx.save();
         ctx.lineCap = 'round'; ctx.lineJoin = 'round';
@@ -395,7 +490,17 @@
                 ctx.beginPath(); ctx.moveTo(cx - sq / 2 + i * st, cy - sq / 2); ctx.lineTo(cx - sq / 2 + i * st, cy + sq / 2); ctx.stroke();
                 ctx.beginPath(); ctx.moveTo(cx - sq / 2, cy - sq / 2 + i * st); ctx.lineTo(cx + sq / 2, cy - sq / 2 + i * st); ctx.stroke();
             }
+        } else if (mode === 'master' && method === 'sephirot' && masterExtra.allSephirot) {
+            ctx.strokeStyle = 'rgba(255, 224, 102, 0.22)';
+            ctx.lineWidth = 1.6;
+            SEPHIROT_ALL_PATHS.forEach(([i1, i2]) => {
+                ctx.beginPath();
+                ctx.moveTo(masterExtra.allSephirot[i1].x, masterExtra.allSephirot[i1].y);
+                ctx.lineTo(masterExtra.allSephirot[i2].x, masterExtra.allSephirot[i2].y);
+                ctx.stroke();
+            });
         } else if (!isNeon) {
+
             drawWovenPath((dx, dy) => {
                 ctx.beginPath();
                 for (let k = 0; k < 4; k++) {
@@ -447,26 +552,62 @@
                         ctx.lineTo(cx + ux * tipBase + px * 16 + dx, cy + uy * tipBase + py * 16 + dy);
                     }
                 });
-            } else if (mode === 'express' && style === 'solomon') {
-                [0, 2, 4, 0].forEach((idx, k) => {
+                        } else if (mode === 'express' && style === 'crystal') {
+                [0, 2, 4, 6, 0].forEach((idx, k) => {
                     if (k === 0) ctx.moveTo(points[idx].x + dx, points[idx].y + dy);
                     else ctx.lineTo(points[idx].x + dx, points[idx].y + dy);
                 });
-                [1, 3, 5, 1].forEach((idx, k) => {
+                [1, 3, 5, 7, 1].forEach((idx, k) => {
                     if (k === 0) ctx.moveTo(points[idx].x + dx, points[idx].y + dy);
                     else ctx.lineTo(points[idx].x + dx, points[idx].y + dy);
                 });
-                let cur = 6 + Math.floor(nextRand() * 6);
-                ctx.moveTo(points[cur].x + dx, points[cur].y + dy);
-                for (let s = 0; s < 5; s++) {
-                    cur = 6 + ((cur - 6 + 2 + Math.floor(nextRand() * 2)) % 6);
-                    ctx.lineTo(points[cur].x + dx, points[cur].y + dy);
+                [8, 9, 10, 11, 8].forEach((idx, k) => {
+                    if (k === 0) ctx.moveTo(points[idx].x + dx, points[idx].y + dy);
+                    else ctx.lineTo(points[idx].x + dx, points[idx].y + dy);
+                });
+                for (let k = 0; k < 4; k++) {
+                    ctx.moveTo(points[8 + k].x + dx, points[8 + k].y + dy);
+                    ctx.lineTo(points[k * 2 + 1].x + dx, points[k * 2 + 1].y + dy);
                 }
+            } else if (mode === 'express' && style === 'lunar') {
+                ctx.arc(cx + dx, cy + dy, R_IN * 0.44, 0, Math.PI * 2);
+                let idx = Math.floor(nextRand() * 8);
+                ctx.moveTo(points[idx].x + dx, points[idx].y + dy);
+                for (let s = 0; s < 8; s++) {
+                    idx = (idx + 3) % 8;
+                    ctx.lineTo(points[idx].x + dx, points[idx].y + dy);
+                }
+                ctx.closePath();
+            } else if (mode === 'express' && style === 'solar') {
+                points.forEach((pt, i) => {
+                    ctx.moveTo(cx + dx, cy + dy);
+                    ctx.lineTo(pt.x + dx, pt.y + dy);
+                    const nxt = points[(i + 1) % 12];
+                    ctx.moveTo(pt.x + dx, pt.y + dy);
+                    ctx.lineTo(nxt.x + dx, nxt.y + dy);
+                });
+            } else if (mode === 'master' && method === 'natalstar') {
+                (masterExtra.aspectLinks || []).forEach(([i1, i2]) => {
+                    ctx.moveTo(points[i1].x + dx, points[i1].y + dy);
+                    ctx.lineTo(points[i2].x + dx, points[i2].y + dy);
+                });
+            } else if (mode === 'master' && method === 'arcana') {
+                [0, 2, 4, 6, 0].forEach((idx, k) => {
+                    if (k === 0) ctx.moveTo(points[idx].x + dx, points[idx].y + dy);
+                    else ctx.lineTo(points[idx].x + dx, points[idx].y + dy);
+                });
+                [1, 3, 5, 7, 1].forEach((idx, k) => {
+                    if (k === 0) ctx.moveTo(points[idx].x + dx, points[idx].y + dy);
+                    else ctx.lineTo(points[idx].x + dx, points[idx].y + dy);
+                });
+                ctx.moveTo(points[0].x + dx, points[0].y + dy); ctx.lineTo(points[4].x + dx, points[4].y + dy);
+                ctx.moveTo(points[2].x + dx, points[2].y + dy); ctx.lineTo(points[6].x + dx, points[6].y + dy);
             } else if (mode === 'master') {
                 points.forEach((pt, idx) => {
                     if (idx === 0) ctx.moveTo(pt.x + dx, pt.y + dy);
                     else ctx.lineTo(pt.x + dx, pt.y + dy);
                 });
+           
             } else {
                 let idx = Math.floor(nextRand() * points.length);
                 ctx.moveTo(points[idx].x + dx, points[idx].y + dy);
@@ -565,9 +706,20 @@
         ctx.font = 'bold 23px Georgia, serif';
         ctx.fillText(subBadge, cx, 1463);
 
+        let bottomSub = '«' + dayInfo.mantra + '»';
+        if (mode === 'master') {
+            if (method === 'arcana' && masterExtra.arcanaCore) {
+                bottomSub = 'Арканы Судьбы: ' + masterExtra.arcanaCore.slice(0, 5).join(' · ');
+            } else if (method === 'natalstar') {
+                bottomSub = 'Карта неба рождения • ' + formulaLetters.join(' · ');
+            } else {
+                bottomSub = 'Код согласных: ' + formulaLetters.join(' · ');
+            }
+        }
         ctx.fillStyle = '#cbd5e1';
         ctx.font = 'italic 24px Georgia, serif';
-        ctx.fillText(mode === 'master' ? ('Код согласных: ' + formulaLetters.join(' · ')) : ('«' + dayInfo.mantra + '»'), cx, 1511);
+        ctx.fillText(bottomSub, cx, 1511);
+
 
         ctx.fillStyle = 'rgba(226, 194, 117, 0.72)';
         ctx.font = '22px sans-serif';
@@ -636,29 +788,42 @@
                         <option value="clarity">🧠 Ясность</option>
                         <option value="luck">🍀 Удача</option>
                         <option value="calm">🧘 Спокойствие</option>
+                        <option value="energy">🔥 Энергия</option>
+                        <option value="intuition">🌙 Интуиция</option>
                     </select>
                     <input id="studio-date-inp" type="date" value="${defaultDate}" style="display:none;flex:1;height:38px;padding:0 8px;background:#0d0a14;color:#fff;border:1px solid rgba(226,194,117,0.4);border-radius:11px;font-size:12.5px;">
                 </div>
-                <div id="studio-quick-presets" style="display:flex;gap:5px;overflow-x:auto;padding-bottom:2px;scrollbar-width:none;">
-                    <button type="button" data-preset="${defaultName.replace(/"/g, '&quot;')}" style="flex-shrink:0;padding:4px 9px;border-radius:8px;border:1px solid rgba(226,194,117,0.3);background:rgba(255,255,255,0.04);color:#e2c275;font-size:10.5px;cursor:pointer;">👤 Моё имя</button>
-                    <button type="button" data-preset="${defaultName.replace(/"/g, '&quot;')} &amp; " style="flex-shrink:0;padding:4px 9px;border-radius:8px;border:1px solid rgba(244,114,182,0.35);background:rgba(244,114,182,0.08);color:#f9a8d4;font-size:10.5px;cursor:pointer;">💞 Для пары</button>
-                    <button type="button" data-preset="Мой дом" style="flex-shrink:0;padding:4px 9px;border-radius:8px;border:1px solid rgba(56,189,248,0.35);background:rgba(56,189,248,0.08);color:#7dd3fc;font-size:10.5px;cursor:pointer;">🏠 Мой дом</button>
-                    <button type="button" data-preset="Авто и путь" style="flex-shrink:0;padding:4px 9px;border-radius:8px;border:1px solid rgba(167,139,250,0.35);background:rgba(167,139,250,0.08);color:#c4b5fd;font-size:10.5px;cursor:pointer;">🚗 В дорогу</button>
-                    <button type="button" data-preset="Моё дело" style="flex-shrink:0;padding:4px 9px;border-radius:8px;border:1px solid rgba(251,191,36,0.35);background:rgba(251,191,36,0.08);color:#fde047;font-size:10.5px;cursor:pointer;">💼 Моё дело</button>
+                <div id="studio-express-row2" style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+                    <select id="studio-preset-sel" style="width:100%;height:38px;padding:0 8px;background:#0d0a14;color:#e2c275;border:1px solid rgba(226,194,117,0.4);border-radius:11px;font-size:12.5px;">
+                        <option value="${defaultName.replace(/"/g, '&quot;')}">👤 Моё имя</option>
+                        <option value="${defaultName.replace(/"/g, '&quot;')} &amp; ">💞 Для пары</option>
+                        <option value="Мой дом">🏠 Мой дом</option>
+                        <option value="Авто и путь">🚗 Авто / Путь</option>
+                        <option value="Моё дело">💼 Моё дело</option>
+                        <option value="Цифровой щит">📱 Цифровой щит</option>
+                        <option value="Мой питомец">🐾 Мой питомец</option>
+                    </select>
+                    <select id="studio-style-sel" style="width:100%;height:38px;padding:0 8px;background:#0d0a14;color:#ffe066;border:1px solid rgba(226,194,117,0.4);border-radius:11px;font-size:12.5px;">
+                        <option value="sigil">🧿 Сигила</option>
+                        <option value="runes">ᚠ Руны</option>
+                        <option value="compass">🧭 Вегвизир</option>
+                        <option value="crystal">💎 Кристалл</option>
+                        <option value="mandala">🌸 Мандала</option>
+                        <option value="lunar">🌙 Лунные фазы</option>
+                        <option value="solar">🌞 Солярный диск</option>
+                        <option value="glyph">🪐 Глиф</option>
+                    </select>
                 </div>
-                <div id="studio-express-styles" style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;">
-                    <button type="button" data-st="sigil" style="padding:7px 4px;border-radius:9px;border:1px solid #ffe066;background:rgba(226,194,117,0.2);color:#ffe066;font-size:11px;font-weight:bold;cursor:pointer;">🧿 Сигила</button>
-                    <button type="button" data-st="runes" style="padding:7px 4px;border-radius:9px;border:1px solid rgba(255,255,255,0.15);background:#0d0a14;color:#cbd5e1;font-size:11px;cursor:pointer;">ᚠ Руны</button>
-                    <button type="button" data-st="compass" style="padding:7px 4px;border-radius:9px;border:1px solid rgba(255,255,255,0.15);background:#0d0a14;color:#cbd5e1;font-size:11px;cursor:pointer;">🧭 Вегвизир</button>
-                    <button type="button" data-st="solomon" style="padding:7px 4px;border-radius:9px;border:1px solid rgba(255,255,255,0.15);background:#0d0a14;color:#cbd5e1;font-size:11px;cursor:pointer;">🔯 Соломон</button>
-                    <button type="button" data-st="mandala" style="padding:7px 4px;border-radius:9px;border:1px solid rgba(255,255,255,0.15);background:#0d0a14;color:#cbd5e1;font-size:11px;cursor:pointer;">🌸 Мандала</button>
-                    <button type="button" data-st="glyph" style="padding:7px 4px;border-radius:9px;border:1px solid rgba(255,255,255,0.15);background:#0d0a14;color:#cbd5e1;font-size:11px;cursor:pointer;">🪐 Глиф</button>
+                <div id="studio-master-methods" style="display:none;width:100%;">
+                    <select id="studio-method-sel" style="width:100%;height:38px;padding:0 10px;background:#0d0a14;color:#ffe066;border:1px solid rgba(226,194,117,0.4);border-radius:11px;font-size:12.5px;">
+                        <option value="rosecross">🌹 Роза и Крест (22 лепестка)</option>
+                        <option value="kamea">🔢 Магический Квадрат Агриппы</option>
+                        <option value="natalstar">🌌 Натальная Звезда Аспектов (swisseph)</option>
+                        <option value="arcana">🃏 Октаграмма Арканов (Матрица Судьбы)</option>
+                        <option value="sephirot">🌳 Древо Сефирот (10 сфер и 22 пути)</option>
+                    </select>
                 </div>
 
-                <div id="studio-master-methods" style="display:none;grid-template-columns:1fr 1fr;gap:6px;">
-                    <button type="button" data-mt="rosecross" style="padding:7px 6px;border-radius:9px;border:1px solid #ffe066;background:rgba(226,194,117,0.2);color:#ffe066;font-size:11.5px;font-weight:bold;cursor:pointer;">🌹 Роза и Крест (22 лепестка)</button>
-                    <button type="button" data-mt="kamea" style="padding:7px 6px;border-radius:9px;border:1px solid rgba(255,255,255,0.15);background:#0d0a14;color:#cbd5e1;font-size:11.5px;cursor:pointer;">🔢 Магический Квадрат (6×6)</button>
-                </div>
                 <div style="display:flex;gap:8px;">
                     <input type="file" id="studio-bg-file" accept="image/*" style="display:none;">
                     <button type="button" id="studio-bg-btn" style="flex:1;padding:8px;border-radius:10px;background:rgba(167,139,250,0.14);border:1px solid rgba(167,139,250,0.4);color:#c4b5fd;font-size:12px;cursor:pointer;">🖼️ Свой фон (фото из галереи)</button>
@@ -678,15 +843,18 @@
         const nameInp = document.getElementById('studio-name-inp');
         const goalSel = document.getElementById('studio-goal-sel');
         const dateInp = document.getElementById('studio-date-inp');
-        const expBox = document.getElementById('studio-express-styles');
+        const expRow2 = document.getElementById('studio-express-row2');
+        const presetSel = document.getElementById('studio-preset-sel');
+        const styleSel = document.getElementById('studio-style-sel');
         const mstBox = document.getElementById('studio-master-methods');
+        const methodSel = document.getElementById('studio-method-sel');
 
         let lastKeyQuery = '';
         async function refreshStudio() {
             state.name = nameInp.value; state.goal = goalSel.value; state.birthDate = dateInp.value;
 
             if (state.mode === 'master') {
-                const qKey = state.birthDate + '|' + (p?.time || '12:00') + '|' + (p?.lat || 55.7558) + '|' + (p?.lon || 37.6173);
+                const qKey = 'v2_' + state.birthDate + '|' + (p?.time || '12:00') + '|' + (p?.lat || 55.7558) + '|' + (p?.lon || 37.6173);
                 if (qKey !== lastKeyQuery) {
                     lastKeyQuery = qKey;
                     const cached = sessionStorage.getItem('natal_sigil_' + qKey);
@@ -694,6 +862,7 @@
                         const ans = JSON.parse(cached);
                         state.kameaSize = ans.kamea_size || 6;
                         state.planetLabel = ans.planet_label || '';
+                        state.planetsLon = ans.planets_lon || null;
                     } else {
                         try {
                             const r = await fetch('/api/v1/oracle/natal-sigil-key', {
@@ -711,6 +880,7 @@
                                 sessionStorage.setItem('natal_sigil_' + qKey, JSON.stringify(ans));
                                 state.kameaSize = ans.kamea_size || 6;
                                 state.planetLabel = ans.planet_label || '';
+                                state.planetsLon = ans.planets_lon || null;
                             }
                         } catch (e) {}
                     }
@@ -718,8 +888,10 @@
             }
 
             const info = render3DTalismanCanvas(cv, { ...state, dayInfo });
-            const kameaBtn = mstBox.querySelector('[data-mt="kamea"]');
-            if (kameaBtn) kameaBtn.textContent = `🔢 Магический Квадрат (${state.kameaSize}×${state.kameaSize})`;
+            if (methodSel) {
+                const kameaOpt = methodSel.querySelector('option[value="kamea"]');
+                if (kameaOpt) kameaOpt.textContent = `🔢 Магический Квадрат Агриппы (${state.kameaSize}×${state.kameaSize})`;
+            }
             const planetTxt = state.planetLabel ? ` • Камея: ${state.planetLabel} (${state.kameaSize}×${state.kameaSize})` : '';
             hintEl.textContent = state.mode === 'master'
                 ? ('🏛️ Вечная формула: ' + info.formulaLetters.join(' → ') + planetTxt)
@@ -728,17 +900,26 @@
             if (miniCv) render3DTalismanCanvas(miniCv, { mode: 'express', style: 'sigil', finish: 'neon', name: state.name, goal: 'protect', dayInfo });
         }
 
-        const presetsBox = document.getElementById('studio-quick-presets');
-        if (presetsBox) {
-            presetsBox.querySelectorAll('[data-preset]').forEach(pb => {
-                pb.onclick = () => {
-                    nameInp.value = pb.dataset.preset;
-                    giftRecipientName = '';
-                    shareFriendBtn.textContent = '🎁 Отправить другу';
-                    refreshStudio();
-                    if (pb.dataset.preset.endsWith('& ')) nameInp.focus();
-                };
-            });
+        if (presetSel) {
+            presetSel.onchange = () => {
+                nameInp.value = presetSel.value;
+                giftRecipientName = '';
+                shareFriendBtn.textContent = '🎁 Отправить другу';
+                refreshStudio();
+                if (presetSel.value.endsWith('& ')) nameInp.focus();
+            };
+        }
+        if (styleSel) {
+            styleSel.onchange = () => {
+                state.style = styleSel.value;
+                refreshStudio();
+            };
+        }
+        if (methodSel) {
+            methodSel.onchange = () => {
+                state.method = methodSel.value;
+                refreshStudio();
+            };
         }
 
         function setStudioMode(m) {
@@ -750,34 +931,13 @@
             });
             goalSel.style.display = m === 'express' ? 'block' : 'none';
             dateInp.style.display = m === 'master' ? 'block' : 'none';
-            if (presetsBox) presetsBox.style.display = m === 'express' ? 'flex' : 'none';
-            expBox.style.display = m === 'express' ? 'grid' : 'none';
-            mstBox.style.display = m === 'master' ? 'grid' : 'none';
+            if (expRow2) expRow2.style.display = m === 'express' ? 'grid' : 'none';
+            mstBox.style.display = m === 'master' ? 'block' : 'none';
             refreshStudio();
         }
 
-
         studio.querySelectorAll('[data-smode]').forEach(b => b.onclick = () => setStudioMode(b.dataset.smode));
-        expBox.querySelectorAll('button').forEach(b => b.onclick = () => {
-            state.style = b.dataset.st;
-            expBox.querySelectorAll('button').forEach(x => {
-                const act = x === b;
-                x.style.borderColor = act ? '#ffe066' : 'rgba(255,255,255,0.15)';
-                x.style.background = act ? 'rgba(226,194,117,0.2)' : '#0d0a14';
-                x.style.color = act ? '#ffe066' : '#cbd5e1';
-            });
-            refreshStudio();
-        });
-        mstBox.querySelectorAll('button').forEach(b => b.onclick = () => {
-            state.method = b.dataset.mt;
-            mstBox.querySelectorAll('button').forEach(x => {
-                const act = x === b;
-                x.style.borderColor = act ? '#ffe066' : 'rgba(255,255,255,0.15)';
-                x.style.background = act ? 'rgba(226,194,117,0.2)' : '#0d0a14';
-                x.style.color = act ? '#ffe066' : '#cbd5e1';
-            });
-            refreshStudio();
-        });
+
 
         nameInp.oninput = () => {
             giftRecipientName = '';
@@ -944,33 +1104,30 @@
         
         document.getElementById('sigil-studio-close').onclick = () => studio.remove();
         document.getElementById('sigil-studio-help').onclick = () => {
-            openModal('📖 Справочник по Талисманам', (b) => {
+            openModal('📖 Как устроен твой Талисман', (b) => {
                 b.innerHTML = [
                     '<div style="display:flex;flex-direction:column;gap:12px;font-size:13px;line-height:1.55;color:#cbd5e1;text-align:left;">',
                     '  <div style="background:rgba(226,194,117,0.08);border:1px solid rgba(226,194,117,0.3);border-radius:12px;padding:10px 12px;">',
-                    '    <div style="color:#ffe066;font-weight:bold;margin-bottom:4px;">🧿 Что такое Сигила и Талисман?</div>',
-                    '    Это индивидуальный графический ключ, зашифрованный из букв твоего имени, даты рождения и выбранного намерения. Установленный на экран блокировки телефона, он работает как визуальный якорь фокуса и личный оберег.',
+                    '    <div style="color:#ffe066;font-weight:bold;margin-bottom:4px;">🧿 Зачем нужна Сигила на заставке?</div>',
+                    '    Это не случайный красивый узор, а твой личный символ-оберег, собранный из букв имени, чисел рождения и твоей цели. Когда ставишь его на экран блокировки, каждый взгляд на телефон мягко возвращает фокус на твоё желание.',
                     '  </div>',
                     '  <div style="background:rgba(167,139,250,0.08);border:1px solid rgba(167,139,250,0.3);border-radius:12px;padding:10px 12px;">',
-                    '    <div style="color:#c4b5fd;font-weight:bold;margin-bottom:4px;">⚡ В чём разница двух режимов?</div>',
-                    '    • <b>Талисман Дня</b> — создаётся под конкретную задачу здесь и сейчас (Защита, Достаток, Любовь, Ясность) с учётом планеты текущих суток.<br>',
-                    '    • <b>Код Судьбы</b> — постоянная печать личности, которая рассчитывается один раз по неизменным согласным имени и дате рождения.',
+                    '    <div style="color:#c4b5fd;font-weight:bold;margin-bottom:4px;">⚡ Два режима на выбор</div>',
+                    '    • <b>Талисман Дня</b> — делается под конкретную задачу прямо сейчас: для себя, для пары (<i>Имя &amp; Имя</i>), защиты дома, авто, дела или питомца.<br>',
+                    '    • <b>Код Судьбы</b> — твоя постоянная личная печать на всю жизнь. Она строится по неизменным согласным имени и точной дате рождения.',
                     '  </div>',
                     '  <div style="background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.12);border-radius:12px;padding:10px 12px;">',
-                    '    <div style="color:#ffe066;font-weight:bold;margin-bottom:4px;">✨ 6 стилей и 2 традиции расчёта</div>',
-                    '    • <b>Сигила</b> — классическая линейная печать намерения.<br>',
-                    '    • <b>Руны</b> — скандинавская вязь-гальдрастав на единой оси.<br>',
-                    '    • <b>Вегвизир</b> — 8-лучевой рунический компас пути и защиты.<br>',
-                    '    • <b>Соломон</b> — алхимическая гексаграмма стихий с узлами имени.<br>',
-                    '    • <b>Мандала</b> — симметричный «Цветок Жизни» для гармонии.<br>',
-                    '    • <b>Глиф</b> — минималистичный астро-штамп личности.<br>',
-
-                    '    • <b>Роза и Крест / Магический квадрат</b> — древние герметические способы перевода букв и чисел в геометрию.',
+                    '    <div style="color:#ffe066;font-weight:bold;margin-bottom:4px;">✨ Рисунки и расчёты простыми словами</div>',
+                    '    • <b>Сигила, Руны и Глиф</b> — строгие графические знаки и рунические формулы под твою цель.<br>',
+                    '    • <b>Вегвизир и Кристалл</b> — древний скандинавский компас (чтобы не сбиться с пути) и 8-лучевой кристалл баланса.<br>',
+                    '    • <b>Мандала, Луна и Соляр</b> — мягкие узоры гармонии, лунных фаз и солнечной энергии.<br>',
+                    '    • <b>5 систем в Коде Судьбы</b> — перевод имени и даты в узор через древнюю «Розу и Крест», числовые квадраты Агриппы, карту твоих планет при рождении, арканы Матрицы Судьбы или 10 сфер Древа Жизни.',
                     '  </div>',
                     '</div>'
                 ].join('');
             });
         };
+
 
 
         const sendBtn = document.getElementById('studio-send-btn');
