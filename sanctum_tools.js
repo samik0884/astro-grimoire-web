@@ -26,6 +26,40 @@
         intuition: 'ЗОВ ИНТУИЦИИ'
     };
 
+    const GOALS_BY_PRESET = {
+        self: [
+            ['protect', '🛡️ Защита'], ['wealth', '💰 Достаток'], ['love', '💞 Любовь'],
+            ['clarity', '🧠 Ясность'], ['luck', '🍀 Удача'], ['calm', '🧘 Спокойствие'],
+            ['energy', '🔥 Энергия'], ['intuition', '🌙 Интуиция']
+        ],
+        pair: [
+            ['love', '💞 Любовь и страсть'], ['protect', '🛡️ Защита союза'],
+            ['calm', '🧘 Гармония и покой'], ['wealth', '💰 Общий достаток']
+        ],
+        home: [
+            ['protect', '🛡️ Защита дома'], ['wealth', '💰 Достаток и уют'],
+            ['calm', '🧘 Покой и гармония'], ['energy', '🔥 Тёплая энергия']
+        ],
+        road: [
+            ['protect', '🛡️ Безопасный путь'], ['luck', '🍀 Зелёный свет'],
+            ['clarity', '🧠 Ясность за рулём']
+        ],
+        work: [
+            ['wealth', '💰 Прибыль и рост'], ['luck', '🍀 Удача в сделках'],
+            ['clarity', '🧠 Верные решения'], ['protect', '🛡️ Защита бизнеса'],
+            ['energy', '🔥 Прорыв и энергия']
+        ],
+        shield: [
+            ['protect', '🛡️ Щит от негатива'], ['calm', '🧘 Защита от стресса'],
+            ['clarity', '🧠 Чистый фокус']
+        ],
+        pet: [
+            ['protect', '🛡️ Защита и здоровье'], ['calm', '🧘 Спокойствие'],
+            ['luck', '🍀 Долгих лет и удачи']
+        ]
+    };
+
+
     const SEPHIROT_NODES = [
         [0, -0.84], [0.46, -0.56], [-0.46, -0.56],
         [0.46, -0.14], [-0.46, -0.14], [0, 0.04],
@@ -795,14 +829,15 @@
                 </div>
                 <div id="studio-express-row2" style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
                     <select id="studio-preset-sel" style="width:100%;height:38px;padding:0 8px;background:#0d0a14;color:#e2c275;border:1px solid rgba(226,194,117,0.4);border-radius:11px;font-size:12.5px;">
-                        <option value="${defaultName.replace(/"/g, '&quot;')}">👤 Моё имя</option>
-                        <option value="${defaultName.replace(/"/g, '&quot;')} &amp; ">💞 Для пары</option>
-                        <option value="Мой дом">🏠 Мой дом</option>
-                        <option value="Авто и путь">🚗 Авто / Путь</option>
-                        <option value="Моё дело">💼 Моё дело</option>
-                        <option value="Цифровой щит">📱 Цифровой щит</option>
-                        <option value="Мой питомец">🐾 Мой питомец</option>
+                        <option data-ptype="self" value="${defaultName.replace(/"/g, '&quot;')}">👤 Моё имя</option>
+                        <option data-ptype="pair" value="${defaultName.replace(/"/g, '&quot;')} &amp; ">💞 Для пары</option>
+                        <option data-ptype="home" value="Мой дом">🏠 Мой дом</option>
+                        <option data-ptype="road" value="Авто и путь">🚗 Авто / Путь</option>
+                        <option data-ptype="work" value="Моё дело">💼 Моё дело</option>
+                        <option data-ptype="shield" value="Цифровой щит">📱 Цифровой щит</option>
+                        <option data-ptype="pet" value="Мой питомец">🐾 Мой питомец</option>
                     </select>
+
                     <select id="studio-style-sel" style="width:100%;height:38px;padding:0 8px;background:#0d0a14;color:#ffe066;border:1px solid rgba(226,194,117,0.4);border-radius:11px;font-size:12.5px;">
                         <option value="sigil">🧿 Сигила</option>
                         <option value="runes">ᚠ Руны</option>
@@ -900,8 +935,17 @@
             if (miniCv) render3DTalismanCanvas(miniCv, { mode: 'express', style: 'sigil', finish: 'neon', name: state.name, goal: 'protect', dayInfo });
         }
 
+        function syncGoalsForPreset(ptype) {
+            const list = GOALS_BY_PRESET[ptype] || GOALS_BY_PRESET.self;
+            const prevVal = goalSel.value;
+            goalSel.innerHTML = list.map(([val, lbl]) => `<option value="${val}">${lbl}</option>`).join('');
+            goalSel.value = list.some(([v]) => v === prevVal) ? prevVal : list[0][0];
+        }
+
         if (presetSel) {
             presetSel.onchange = () => {
+                const opt = presetSel.options[presetSel.selectedIndex];
+                syncGoalsForPreset(opt?.dataset?.ptype || 'self');
                 nameInp.value = presetSel.value;
                 giftRecipientName = '';
                 shareFriendBtn.textContent = '🎁 Отправить другу';
@@ -909,6 +953,7 @@
                 if (presetSel.value.endsWith('& ')) nameInp.focus();
             };
         }
+
         if (styleSel) {
             styleSel.onchange = () => {
                 state.style = styleSel.value;
