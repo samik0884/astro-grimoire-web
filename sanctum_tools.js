@@ -1366,4 +1366,40 @@
             wrap.append(desc, dInp, listBox); body.appendChild(wrap);
         });
     };
+
+    function mountHomeScreenShortcutBtn() {
+        const prof = document.getElementById('screen-profile') || document.getElementById('profile-screen');
+        if (!prof || document.getElementById('install-homescreen-btn')) return;
+
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.id = 'install-homescreen-btn';
+        btn.style.cssText = 'width:100%;margin-top:12px;padding:12px 14px;border-radius:14px;border:1px solid rgba(226,194,117,0.42);background:linear-gradient(135deg,rgba(226,194,117,0.14),rgba(167,139,250,0.14));color:#ffe066;font-size:13px;font-weight:bold;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;';
+        btn.textContent = '📲 Вынести иконку на экран телефона';
+
+        const tg = window.Telegram?.WebApp;
+        if (tg && typeof tg.checkHomeScreenStatus === 'function') {
+            tg.checkHomeScreenStatus((status) => {
+                if (status === 'added') {
+                    btn.textContent = '✅ Книга Теней установлена на экран';
+                    btn.style.color = '#6ee7b7';
+                    btn.style.borderColor = 'rgba(110,231,183,0.4)';
+                }
+            });
+        }
+
+        btn.onclick = () => {
+            if (tg && typeof tg.addToHomeScreen === 'function') {
+                tg.addToHomeScreen();
+            } else {
+                alert('📲 Чтобы вынести иконку на рабочий стол, нажми на три точки (⋮) в правом верхнем углу и выбери «Добавить на экран „Домой“».');
+            }
+        };
+
+        const container = prof.querySelector('.profile-tiles-grid, .bento-grid, div') || prof;
+        container.parentNode === prof ? prof.appendChild(btn) : container.appendChild(btn);
+    }
+
+    setInterval(mountHomeScreenShortcutBtn, 1000);
 })();
+
